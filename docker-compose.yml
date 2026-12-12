@@ -1,0 +1,54 @@
+# Sobe MySQL, API e front-end. Uso (na raiz sistema-tcc):
+#   1) copie .env.example para .env e preencha os valores
+#   2) docker compose up --build
+# Front em http://localhost:4200
+# API em http://localhost:8081 e Swagger em http://localhost:8081/swagger-ui.html
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: tcc_db
+      MYSQL_ROOT_PASSWORD: ${DATABASE_PASSWORD}
+    ports:
+      - "3307:3306"
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${DATABASE_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build: ./api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: jdbc:mysql://db:3306/tcc_db?createDatabaseIfNotExist=true
+      DATABASE_USERNAME: root
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      GEMINI_MODEL: ${GEMINI_MODEL}
+      JWT_SECRET: ${JWT_SECRET}
+      CRYPTO_KEY: ${CRYPTO_KEY}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:4200}
+      AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-30}
+      SERVER_PORT: 8081
+      # true = cria o usuário demo@tcc.com com dados de exemplo (DemoDataSeeder)
+      SEED_DEMO: ${SEED_DEMO:-false}
+    ports:
+      - "8081:8081"
+
+  web:
+    build: ./front
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "${WEB_PORT:-4200}:80"
+
+volumes:
+  db-data:

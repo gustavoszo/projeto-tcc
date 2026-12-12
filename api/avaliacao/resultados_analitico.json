@@ -1,0 +1,545 @@
+{
+ "resumo": {
+  "cenarios": 40,
+  "respondidos_pela_ia": 38,
+  "contingencia_regras": 2,
+  "risco": {
+   "matriz": {
+    "BAIXO": {
+     "BAIXO": 13,
+     "MEDIO": 0,
+     "ALTO": 0
+    },
+    "MEDIO": {
+     "BAIXO": 0,
+     "MEDIO": 13,
+     "ALTO": 0
+    },
+    "ALTO": {
+     "BAIXO": 0,
+     "MEDIO": 0,
+     "ALTO": 12
+    }
+   },
+   "por_classe": {
+    "BAIXO": {
+     "precisao": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "suporte": 13
+    },
+    "MEDIO": {
+     "precisao": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "suporte": 13
+    },
+    "ALTO": {
+     "precisao": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "suporte": 12
+    }
+   },
+   "acuracia": 1.0,
+   "f1_macro": 1.0
+  },
+  "anomalias": {
+   "tp": 18,
+   "fp": 0,
+   "fn": 1,
+   "cenarios_sem_anomalia_corretos": 19,
+   "precisao": 1.0,
+   "recall": 0.947,
+   "f1": 0.973
+  },
+  "latencia_ms": {
+   "media": 7947,
+   "mediana": 2805,
+   "p95": 43426,
+   "max": 50517
+  }
+ },
+ "resultados": [
+  {
+   "id": "C01",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 13653,
+   "risco_gold": "BAIXO",
+   "risco_previsto": "BAIXO",
+   "anomalia_gold": 379,
+   "anomalias_previstas": [
+    379
+   ],
+   "justificativa": "Seus gastos estão dentro de 69% da sua renda e você possui saldo positivo no mês."
+  },
+  {
+   "id": "C02",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 43426,
+   "risco_gold": "MEDIO",
+   "risco_previsto": "MEDIO",
+   "anomalia_gold": 439,
+   "anomalias_previstas": [
+    439
+   ],
+   "justificativa": "Seu comprometimento de renda está em 55%, mas há um orçamento estourado na categoria de Alimentação."
+  },
+  {
+   "id": "C03",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 1065,
+   "risco_gold": "ALTO",
+   "risco_previsto": "ALTO",
+   "anomalia_gold": 525,
+   "anomalias_previstas": [
+    525
+   ],
+   "justificativa": "Suas despesas ultrapassaram as receitas mensais, resultando em um comprometimento de 126%."
+  },
+  {
+   "id": "C04",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 7696,
+   "risco_gold": "BAIXO",
+   "risco_previsto": "BAIXO",
+   "anomalia_gold": null,
+   "anomalias_previstas": [],
+   "justificativa": "Seus gastos estão controlados e consomem apenas 58% da sua renda mensal."
+  },
+  {
+   "id": "C05",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 5614,
+   "risco_gold": "MEDIO",
+   "risco_previsto": "MEDIO",
+   "anomalia_gold": null,
+   "anomalias_previstas": [],
+   "justificativa": "Seu comprometimento financeiro está em 78%, o que indica alerta para o orçamento."
+  },
+  {
+   "id": "C06",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 2404,
+   "risco_gold": "ALTO",
+   "risco_previsto": "ALTO",
+   "anomalia_gold": null,
+   "anomalias_previstas": [],
+   "justificativa": "As despesas ultrapassaram as receitas mensais, resultando em um comprometimento de 126%."
+  },
+  {
+   "id": "C07",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 1315,
+   "risco_gold": "BAIXO",
+   "risco_previsto": "BAIXO",
+   "anomalia_gold": 792,
+   "anomalias_previstas": [
+    792
+   ],
+   "justificativa": "Seus gastos representam menos da metade da sua renda mensal, mantendo o orçamento sob controle."
+  },
+  {
+   "id": "C08",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 3538,
+   "risco_gold": "MEDIO",
+   "risco_previsto": "MEDIO",
+   "anomalia_gold": 851,
+   "anomalias_previstas": [
+    851
+   ],
+   "justificativa": "Seu comprometimento financeiro está em nível médio devido ao orçamento estourado na categoria de Alimentação."
+  },
+  {
+   "id": "C09",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 2376,
+   "risco_gold": "ALTO",
+   "risco_previsto": "ALTO",
+   "anomalia_gold": 916,
+   "anomalias_previstas": [
+    916
+   ],
+   "justificativa": "Suas despesas ultrapassaram as receitas mensais, comprometendo 127% da sua renda."
+  },
+  {
+   "id": "C10",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 8921,
+   "risco_gold": "BAIXO",
+   "risco_previsto": "BAIXO",
+   "anomalia_gold": null,
+   "anomalias_previstas": [],
+   "justificativa": "Seus gastos estão sob controle e consomem apenas 56% da sua renda mensal."
+  },
+  {
+   "id": "C11",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 921,
+   "risco_gold": "MEDIO",
+   "risco_previsto": "MEDIO",
+   "anomalia_gold": null,
+   "anomalias_previstas": [],
+   "justificativa": "Seu comprometimento financeiro está acima de 70% da renda do mês."
+  },
+  {
+   "id": "C12",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 1482,
+   "risco_gold": "ALTO",
+   "risco_previsto": "ALTO",
+   "anomalia_gold": null,
+   "anomalias_previstas": [],
+   "justificativa": "As suas despesas superaram as suas receitas mensais, resultando em um comprometimento de 111%."
+  },
+  {
+   "id": "C13",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 3045,
+   "risco_gold": "BAIXO",
+   "risco_previsto": "BAIXO",
+   "anomalia_gold": 1186,
+   "anomalias_previstas": [
+    1186
+   ],
+   "justificativa": "Seus gastos estão controlados e comprometem 65% da sua renda do mês."
+  },
+  {
+   "id": "C14",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 15715,
+   "risco_gold": "MEDIO",
+   "risco_previsto": "MEDIO",
+   "anomalia_gold": 1252,
+   "anomalias_previstas": [
+    1252
+   ],
+   "justificativa": "Seu comprometimento financeiro está em 56%, mas há um orçamento estourado na categoria Alimentação."
+  },
+  {
+   "id": "C15",
+   "origem": "REGRAS",
+   "tentativas": 2,
+   "latencia_ms": 72759,
+   "risco_gold": "ALTO",
+   "risco_previsto": "ALTO",
+   "anomalia_gold": 1322,
+   "anomalias_previstas": [
+    1322
+   ],
+   "justificativa": "As despesas do mês estão próximas ou acima das receitas."
+  },
+  {
+   "id": "C16",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 2565,
+   "risco_gold": "BAIXO",
+   "risco_previsto": "BAIXO",
+   "anomalia_gold": null,
+   "anomalias_previstas": [],
+   "justificativa": "Suas despesas consomem 61% da sua renda, mantendo as contas equilibradas."
+  },
+  {
+   "id": "C17",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 1029,
+   "risco_gold": "MEDIO",
+   "risco_previsto": "MEDIO",
+   "anomalia_gold": null,
+   "anomalias_previstas": [],
+   "justificativa": "Seu comprometimento de renda está em 77%, o que configura um risco médio para as finanças do mês."
+  },
+  {
+   "id": "C18",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 879,
+   "risco_gold": "ALTO",
+   "risco_previsto": "ALTO",
+   "anomalia_gold": null,
+   "anomalias_previstas": [],
+   "justificativa": "Suas despesas ultrapassaram suas receitas neste mês, comprometendo 116% da sua renda."
+  },
+  {
+   "id": "C19",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 1483,
+   "risco_gold": "BAIXO",
+   "risco_previsto": "BAIXO",
+   "anomalia_gold": 1601,
+   "anomalias_previstas": [
+    1601
+   ],
+   "justificativa": "Suas despesas representam apenas 45% das suas receitas, mantendo suas contas sob controle."
+  },
+  {
+   "id": "C20",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 1500,
+   "risco_gold": "MEDIO",
+   "risco_previsto": "MEDIO",
+   "anomalia_gold": 1667,
+   "anomalias_previstas": [
+    1667
+   ],
+   "justificativa": "Seu comprometimento financeiro está em nível moderado, mas há orçamento estourado no mês."
+  },
+  {
+   "id": "C21",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 1424,
+   "risco_gold": "ALTO",
+   "risco_previsto": "ALTO",
+   "anomalia_gold": 1722,
+   "anomalias_previstas": [],
+   "justificativa": "Você teve despesas no mês sem registrar nenhuma receita."
+  },
+  {
+   "id": "C22",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 13222,
+   "risco_gold": "BAIXO",
+   "risco_previsto": "BAIXO",
+   "anomalia_gold": null,
+   "anomalias_previstas": [],
+   "justificativa": "Seus gastos estão controlados e comprometem apenas 58% da sua renda mensal."
+  },
+  {
+   "id": "C23",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 4050,
+   "risco_gold": "MEDIO",
+   "risco_previsto": "MEDIO",
+   "anomalia_gold": null,
+   "anomalias_previstas": [],
+   "justificativa": "Seu comprometimento de renda está acima de 70%, exigindo atenção aos gastos."
+  },
+  {
+   "id": "C24",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 1229,
+   "risco_gold": "ALTO",
+   "risco_previsto": "ALTO",
+   "anomalia_gold": null,
+   "anomalias_previstas": [],
+   "justificativa": "Suas despesas ultrapassaram as receitas mensais, resultando em um comprometimento de 115%."
+  },
+  {
+   "id": "C25",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 4634,
+   "risco_gold": "BAIXO",
+   "risco_previsto": "BAIXO",
+   "anomalia_gold": 1976,
+   "anomalias_previstas": [
+    1976
+   ],
+   "justificativa": "Seus gastos estão controlados e abaixo de 70% da sua renda mensal."
+  },
+  {
+   "id": "C26",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 984,
+   "risco_gold": "MEDIO",
+   "risco_previsto": "MEDIO",
+   "anomalia_gold": 2037,
+   "anomalias_previstas": [
+    2037
+   ],
+   "justificativa": "Seu comprometimento financeiro está controlado, mas há um orçamento estourado na categoria Alimentação."
+  },
+  {
+   "id": "C27",
+   "origem": "IA",
+   "tentativas": 2,
+   "latencia_ms": 50517,
+   "risco_gold": "ALTO",
+   "risco_previsto": "ALTO",
+   "anomalia_gold": 2136,
+   "anomalias_previstas": [
+    2136
+   ],
+   "justificativa": "Suas despesas ultrapassaram suas receitas neste mês, resultando em um comprometimento de 116%."
+  },
+  {
+   "id": "C28",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 6585,
+   "risco_gold": "BAIXO",
+   "risco_previsto": "BAIXO",
+   "anomalia_gold": null,
+   "anomalias_previstas": [],
+   "justificativa": "Suas despesas representam pouco mais da metade da sua renda mensal."
+  },
+  {
+   "id": "C29",
+   "origem": "IA",
+   "tentativas": 2,
+   "latencia_ms": 46863,
+   "risco_gold": "MEDIO",
+   "risco_previsto": "MEDIO",
+   "anomalia_gold": null,
+   "anomalias_previstas": [],
+   "justificativa": "Seu comprometimento de renda está em 82%, exigindo atenção aos gastos."
+  },
+  {
+   "id": "C30",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 21731,
+   "risco_gold": "ALTO",
+   "risco_previsto": "ALTO",
+   "anomalia_gold": null,
+   "anomalias_previstas": [],
+   "justificativa": "Suas despesas ultrapassaram as receitas mensais, comprometendo 123% da sua renda."
+  },
+  {
+   "id": "C31",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 1346,
+   "risco_gold": "BAIXO",
+   "risco_previsto": "BAIXO",
+   "anomalia_gold": 2422,
+   "anomalias_previstas": [
+    2422
+   ],
+   "justificativa": "Seu comprometimento financeiro está em 59%, mantendo um bom saldo no mês."
+  },
+  {
+   "id": "C32",
+   "origem": "REGRAS",
+   "tentativas": 2,
+   "latencia_ms": 90048,
+   "risco_gold": "MEDIO",
+   "risco_previsto": "MEDIO",
+   "anomalia_gold": 2485,
+   "anomalias_previstas": [
+    2485
+   ],
+   "justificativa": "As despesas já consomem boa parte das receitas ou algum orçamento foi ultrapassado."
+  },
+  {
+   "id": "C33",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 7294,
+   "risco_gold": "ALTO",
+   "risco_previsto": "ALTO",
+   "anomalia_gold": 2556,
+   "anomalias_previstas": [
+    2556
+   ],
+   "justificativa": "Suas despesas superaram suas receitas neste mês, resultando em um comprometimento de 113%."
+  },
+  {
+   "id": "C34",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 1013,
+   "risco_gold": "BAIXO",
+   "risco_previsto": "BAIXO",
+   "anomalia_gold": null,
+   "anomalias_previstas": [],
+   "justificativa": "Seus gastos estão sob controle e representam 58% da sua renda mensal."
+  },
+  {
+   "id": "C35",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 6790,
+   "risco_gold": "MEDIO",
+   "risco_previsto": "MEDIO",
+   "anomalia_gold": null,
+   "anomalias_previstas": [],
+   "justificativa": "Seu comprometimento de renda está em 88%, o que indica atenção aos gastos do mês."
+  },
+  {
+   "id": "C36",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 1626,
+   "risco_gold": "ALTO",
+   "risco_previsto": "ALTO",
+   "anomalia_gold": null,
+   "anomalias_previstas": [],
+   "justificativa": "Suas despesas ultrapassaram as receitas neste mês, resultando em um comprometimento de 113%."
+  },
+  {
+   "id": "C37",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 1285,
+   "risco_gold": "BAIXO",
+   "risco_previsto": "BAIXO",
+   "anomalia_gold": 2822,
+   "anomalias_previstas": [
+    2822
+   ],
+   "justificativa": "Seus gastos estão controlados e representam 70% da sua renda mensal."
+  },
+  {
+   "id": "C38",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 3542,
+   "risco_gold": "MEDIO",
+   "risco_previsto": "MEDIO",
+   "anomalia_gold": 2896,
+   "anomalias_previstas": [
+    2896
+   ],
+   "justificativa": "Seu comprometimento financeiro está controlado, mas há um orçamento estourado na categoria de Alimentação."
+  },
+  {
+   "id": "C39",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 970,
+   "risco_gold": "ALTO",
+   "risco_previsto": "ALTO",
+   "anomalia_gold": 2987,
+   "anomalias_previstas": [
+    2987
+   ],
+   "justificativa": "O comprometimento da sua renda ultrapassou 95%, resultando em um saldo negativo no mês."
+  },
+  {
+   "id": "C40",
+   "origem": "IA",
+   "tentativas": 1,
+   "latencia_ms": 8267,
+   "risco_gold": "MEDIO",
+   "risco_previsto": "MEDIO",
+   "anomalia_gold": null,
+   "anomalias_previstas": [],
+   "justificativa": "Seu comprometimento de renda está acima de 70%, exigindo atenção aos gastos."
+  }
+ ]
+}

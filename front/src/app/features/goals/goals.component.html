@@ -1,0 +1,96 @@
+<div class="goals app-page">
+  <div class="goals__header">
+    <h2>Metas e investimentos</h2>
+    <p>
+      O que você guarda aqui sai do saldo disponível e volta quando você resgata ou exclui o item.
+    </p>
+  </div>
+
+  <div class="goals__ribbon">
+    <mat-card class="goals__summary-card">
+      <p class="goals__label">Saldo disponível</p>
+      <p class="goals__value">{{ store.balance() | currency: 'BRL' }}</p>
+    </mat-card>
+    <mat-card class="goals__summary-card">
+      <p class="goals__label">Total guardado</p>
+      <p class="goals__value">{{ store.totalSaved() | currency: 'BRL' }}</p>
+    </mat-card>
+  </div>
+
+  <mat-card class="goals__form-card">
+    <h3>Novo item</h3>
+    <form [formGroup]="form" (ngSubmit)="create()" class="goals__form">
+      <mat-form-field appearance="outline" class="app-form-field">
+        <mat-label>Nome</mat-label>
+        <input matInput formControlName="name" maxlength="80" placeholder="Ex.: Viagem, Reserva, Tesouro Selic" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="app-form-field">
+        <mat-label>Tipo</mat-label>
+        <mat-select formControlName="type">
+          <mat-option value="GOAL">Meta (cofrinho)</mat-option>
+          <mat-option value="INVESTMENT">Investimento</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="app-form-field">
+        <mat-label>Valor alvo (R$) — opcional</mat-label>
+        <input matInput type="number" step="0.01" formControlName="targetValue" />
+      </mat-form-field>
+
+      <button mat-flat-button color="primary" type="submit" class="goals__submit">
+        <mat-icon>add</mat-icon>
+        Criar
+      </button>
+    </form>
+  </mat-card>
+
+  @if (store.goals().length === 0) {
+    <p class="app-empty-state">Nenhuma meta ou investimento ainda. Crie o primeiro acima.</p>
+  }
+
+  @for (section of [{ title: 'Metas', items: goals() }, { title: 'Investimentos', items: investments() }]; track section.title) {
+    @if (section.items.length > 0) {
+      <h3 class="goals__section-title">{{ section.title }}</h3>
+      <div class="goals__grid">
+        @for (goal of section.items; track goal.id) {
+          <mat-card class="goals__card">
+            <div class="goals__card-header">
+              <div>
+                <strong>{{ goal.name }}</strong>
+                <span class="goals__tag">{{ typeLabel[goal.type] }}</span>
+              </div>
+              <button mat-icon-button color="warn" (click)="remove(goal)" aria-label="Excluir" title="Excluir">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+
+            <p class="goals__saved">{{ goal.savedValue | currency: 'BRL' }}</p>
+
+            @if (goal.targetValue) {
+              <mat-progress-bar mode="determinate" [value]="progress(goal)" />
+              <p class="goals__target">
+                {{ progress(goal) }}% de {{ goal.targetValue | currency: 'BRL' }}
+              </p>
+            } @else {
+              <p class="goals__target">Sem valor alvo</p>
+            }
+
+            <div class="goals__actions">
+              <mat-form-field appearance="outline" class="goals__amount">
+                <mat-label>Valor (R$)</mat-label>
+                <input matInput #amountInput type="number" step="0.01" min="0" (input)="setAmount(goal, $event)" />
+              </mat-form-field>
+              <button mat-flat-button color="primary" [disabled]="validAmount(goal) === null" (click)="deposit(goal, amountInput)">
+                Guardar
+              </button>
+              <button mat-stroked-button [disabled]="validAmount(goal) === null" (click)="withdraw(goal, amountInput)">
+                Resgatar
+              </button>
+            </div>
+          </mat-card>
+        }
+      </div>
+    }
+  }
+</div>

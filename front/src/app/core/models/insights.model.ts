@@ -1,0 +1,24 @@
+export type NivelRisco = 'BAIXO' | 'MEDIO' | 'ALTO';
+
+export interface Anomalia {
+  lancamentoId: number;
+  categoria: string;
+  valor: number;
+  motivo: string;
+}
+
+export interface AnalysisResult {
+  risco: NivelRisco;
+  justificativa: string;
+  anomalias: Anomalia[];
+  recomendacoes: string[];
+}
+
+export interface InsightsResponse {
+  mes: string;
+  /** "IA" quando gerado pela LLM; "REGRAS" quando foi usada a contingência. */
+  origem: 'IA' | 'REGRAS';
+  tentativas: number;
+  geradoEm: string;
+  analise: AnalysisResult;
+}

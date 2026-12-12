@@ -1,0 +1,87 @@
+.analytics {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.analytics__header {
+  h2 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 4px 0 0;
+    font-size: 13px;
+    opacity: 0.6;
+  }
+}
+
+.analytics__alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 20px !important;
+  border-radius: 18px !important;
+  border: 1px solid rgba(255, 159, 10, 0.35);
+  background: #fff4e5 !important;
+
+  mat-icon {
+    color: #ff9f0a;
+  }
+
+  strong {
+    font-size: 13px;
+  }
+
+  p {
+    margin: 2px 0 0;
+    font-size: 13px;
+    opacity: 0.75;
+  }
+}
+
+.analytics__charts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.analytics__chart-card,
+.analytics__budgets-card {
+  padding: 24px !important;
+  border-radius: 24px !important;
+
+  h3 {
+    margin: 0 0 16px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+}
+
+.analytics__chart-wrapper {
+  height: 260px;
+}
+
+.analytics__budget-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.analytics__budget-item-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 6px;
+
+  span:last-child {
+    font-family: 'Roboto Mono', monospace;
+    font-weight: 600;
+  }
+}

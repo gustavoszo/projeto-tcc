@@ -1,0 +1,34 @@
+<h2 mat-dialog-title>Histórico de transações</h2>
+
+<mat-dialog-content>
+  @if (store.sortedTransactions().length === 0) {
+    <p class="app-empty-state">Nenhuma transação registrada ainda.</p>
+  }
+
+  <div class="history-list">
+    @for (t of store.sortedTransactions(); track t.id) {
+      <div class="history-item">
+        <div class="history-item__dot" [class.is-income]="t.type === 'INCOME'"></div>
+        <div class="history-item__info">
+          <span class="history-item__desc">{{ t.description }}</span>
+          <span class="history-item__meta">{{ meta(t) }} · {{ t.date | date: 'dd/MM/yyyy' }}@if (isFuture(t)) { · a vencer }</span>
+        </div>
+        <span class="history-item__value" [class.is-income]="t.type === 'INCOME'">
+          {{ t.type === 'INCOME' ? '+' : '-' }}{{ t.value | currency: 'BRL' }}
+        </span>
+        @if (!isFuture(t)) {
+          <button mat-icon-button (click)="edit(t)" aria-label="Editar transação">
+            <mat-icon>edit</mat-icon>
+          </button>
+        }
+        <button mat-icon-button color="warn" (click)="remove(t)" aria-label="Excluir transação">
+          <mat-icon>delete</mat-icon>
+        </button>
+      </div>
+    }
+  </div>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="close()">Fechar</button>
+</mat-dialog-actions>

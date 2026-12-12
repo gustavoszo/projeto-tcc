@@ -1,0 +1,47 @@
+<h2 mat-dialog-title>Editar transação</h2>
+
+<mat-dialog-content>
+  <form [formGroup]="form" (ngSubmit)="submit()" style="display:flex; flex-direction:column; gap:4px;">
+    <mat-form-field appearance="outline" class="app-form-field">
+      <mat-label>Descrição</mat-label>
+      <input matInput formControlName="description" maxlength="120" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="app-form-field">
+      <mat-label>Categoria</mat-label>
+      <mat-select formControlName="categoryId">
+        @for (category of store.categories(); track category.id) {
+          <mat-option [value]="category.id">
+            {{ category.name }} · {{ category.type === 'INCOME' ? 'Receita' : 'Despesa' }}
+          </mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="app-form-field">
+      <mat-label>Valor (R$)</mat-label>
+      <input matInput type="number" step="0.01" formControlName="value" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="app-form-field">
+      <mat-label>Meio de pagamento</mat-label>
+      <mat-select formControlName="paymentMethod">
+        @for (method of paymentMethods; track method) {
+          <mat-option [value]="method">{{ paymentLabel[method] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="app-form-field">
+      <mat-label>Data</mat-label>
+      <input matInput type="date" formControlName="date" [max]="today" />
+    </mat-form-field>
+
+    <button type="submit" hidden></button>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="close()">Cancelar</button>
+  <button mat-flat-button color="primary" (click)="submit()">Salvar alterações</button>
+</mat-dialog-actions>

@@ -1,0 +1,70 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: monolito
+  datasource:
+    url: ${DATABASE_URL:jdbc:mysql://localhost:3306/tcc_db?createDatabaseIfNotExist=true}
+    username: ${DATABASE_USERNAME:root}
+    # Segredos não ficam mais no código: defina as variáveis de ambiente
+    # (ver .env.example). Sem elas a aplicação não sobe.
+    password: ${DATABASE_PASSWORD}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    open-in-view: false
+
+  ai:
+    google:
+      genai:
+        api-key: ${GEMINI_API_KEY}
+        chat:
+          options:
+            model: ${GEMINI_MODEL:gemini-3.8-flash}
+            temperature: 0.2
+            # Evita respostas JSON truncadas no módulo analítico
+            max-output-tokens: 4096
+    # Reduz as novas tentativas automáticas do Spring AI: o limite de tempo
+    # da chamada é controlado em app.ai.timeout-seconds.
+    retry:
+      max-attempts: 2
+      backoff:
+        initial-interval: 1s
+        multiplier: 2
+        max-interval: 4s
+
+jwt:
+  expiration: ${JWT_EXPIRATION_MS:900000}
+  key: ${JWT_SECRET}
+
+app:
+  # Origens autorizadas a chamar a API (CORS), separadas por vírgula
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
+  # Chave AES (Base64, 32 bytes) para criptografar descrições e mensagens do chat
+  crypto:
+    key: ${CRYPTO_KEY}
+  # Com SEED_DEMO=true, cria o usuário demo@tcc.com com dados de exemplo (ver DemoDataSeeder)
+  seed-demo: ${SEED_DEMO:false}
+  ai:
+    timeout-seconds: ${AI_TIMEOUT_SECONDS:30}
+    history-window: 10
+    max-message-length: 1000
+
+# Apenas o endpoint de saúde fica exposto, sem detalhes internos.
+# O Load Balancer (ALB) consulta GET /actuator/health e espera HTTP 200.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

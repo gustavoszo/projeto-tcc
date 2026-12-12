@@ -1,0 +1,46 @@
+<div class="layout">
+  <header class="layout__header">
+    <div class="layout__brand">
+      <div class="layout__logo">TCC</div>
+      <div>
+        <h1>Finanças</h1>
+        <p>Personal Finance OS</p>
+      </div>
+    </div>
+
+    <div class="layout__user">
+      <span class="layout__email">{{ auth.currentUserEmail() }}</span>
+      <button
+        class="layout__logout"
+        type="button"
+        matTooltip="Sair"
+        (click)="logout()"
+      >
+        <mat-icon>logout</mat-icon>
+      </button>
+    </div>
+  </header>
+
+  <main class="layout__content">
+    <router-outlet />
+  </main>
+
+  <nav class="layout__dock">
+    <a routerLink="/ledger" routerLinkActive="is-active" class="layout__dock-item">
+      <mat-icon>receipt_long</mat-icon>
+      <span>Ledger</span>
+    </a>
+    <a routerLink="/goals" routerLinkActive="is-active" class="layout__dock-item">
+      <mat-icon>savings</mat-icon>
+      <span>Metas</span>
+    </a>
+    <a routerLink="/analytics" routerLinkActive="is-active" class="layout__dock-item">
+      <mat-icon>insights</mat-icon>
+      <span>Analytics</span>
+    </a>
+    <a routerLink="/assistant" routerLinkActive="is-active" class="layout__dock-item">
+      <mat-icon>forum</mat-icon>
+      <span>Assistant</span>
+    </a>
+  </nav>
+</div>

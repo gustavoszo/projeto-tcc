@@ -1,0 +1,166 @@
+<div class="analytics app-page">
+  <div class="analytics__header">
+    <h2>Análises</h2>
+    <p>Uma visão geral das suas finanças com base nas transações registradas.</p>
+  </div>
+
+  <mat-card class="analytics__chart-card" style="margin-bottom:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+      <h3 style="margin:0">Análise do mês</h3>
+      @if (insights(); as r) {
+        <span
+          style="padding:4px 12px;border-radius:999px;font-weight:600;color:#fff"
+          [style.background]="riskColor[r.analise.risco]"
+        >{{ riskLabel[r.analise.risco] }}</span>
+      }
+    </div>
+    @if (insightsLoading()) {
+      <p class="app-empty-state">Analisando seus lançamentos...</p>
+    } @else if (insightsError()) {
+      <p class="app-empty-state">Não foi possível gerar a análise agora.</p>
+    } @else {
+      @if (insights(); as r) {
+      <p>{{ r.analise.justificativa }}</p>
+      @if (r.analise.anomalias.length > 0) {
+        <strong>Gastos fora do padrão</strong>
+        <ul>
+          @for (a of r.analise.anomalias; track a.lancamentoId) {
+            <li>{{ a.categoria }}: {{ a.valor | currency: 'BRL' }} ({{ a.motivo }})</li>
+          }
+        </ul>
+      }
+      @if (r.analise.recomendacoes.length > 0) {
+        <strong>Recomendações</strong>
+        <ul>
+          @for (rec of r.analise.recomendacoes; track $index) {
+            <li>{{ rec }}</li>
+          }
+        </ul>
+      }
+      <small style="color:#86868b">
+        {{ r.origem === 'IA' ? 'Gerado pelo assistente de IA.' : 'Assistente indisponível: análise feita por regras automáticas.' }}
+        Caráter orientativo.
+      </small>
+      }
+    }
+  </mat-card>
+
+  @for (item of overBudgetItems(); track item.id) {
+    <mat-card class="analytics__alert">
+      <mat-icon>warning</mat-icon>
+      <div>
+        <strong>Orçamento estourado: {{ item.categoryName }}</strong>
+        <p>
+          Você gastou {{ item.currentSpent | currency: 'BRL' }} de um limite de
+          {{ item.limitValue | currency: 'BRL' }} neste mês.
+        </p>
+      </div>
+    </mat-card>
+  }
+
+  <div class="analytics__charts">
+    <mat-card class="analytics__chart-card">
+      <h3>Receitas x Despesas</h3>
+      <div class="analytics__chart-wrapper">
+        <app-chart type="bar" [data]="overviewChartData()" [options]="overviewChartOptions" />
+      </div>
+    </mat-card>
+
+    <mat-card class="analytics__chart-card">
+      <h3>Despesas por categoria</h3>
+      @if (store.expensesByCategory().length === 0) {
+        <p class="app-empty-state">Ainda não há despesas registradas.</p>
+      } @else {
+        <div class="analytics__chart-wrapper">
+          <app-chart type="doughnut" [data]="expensesChartData()" [options]="expensesChartOptions" />
+        </div>
+      }
+    </mat-card>
+  </div>
+
+  <div class="analytics__charts" style="margin-top:16px">
+    <mat-card class="analytics__chart-card">
+      <h3>Evolução mensal</h3>
+      <div class="analytics__chart-wrapper">
+        <app-chart type="bar" [data]="monthlyChartData()" [options]="monthlyChartOptions" />
+      </div>
+    </mat-card>
+
+    <mat-card class="analytics__chart-card">
+      <h3>Despesas por meio de pagamento</h3>
+      @if (!hasPaymentData()) {
+        <p class="app-empty-state">Ainda não há despesas registradas.</p>
+      } @else {
+        <div class="analytics__chart-wrapper">
+          <app-chart type="doughnut" [data]="paymentChartData()" [options]="expensesChartOptions" />
+        </div>
+      }
+    </mat-card>
+
+    <mat-card class="analytics__chart-card">
+      <h3>Compromissos dos próximos meses</h3>
+      @if (!hasCommitments()) {
+        <p class="app-empty-state">Sem parcelas ou recorrências a vencer.</p>
+      } @else {
+        <div class="analytics__chart-wrapper">
+          <app-chart type="bar" [data]="commitmentsChartData()" [options]="commitmentsChartOptions" />
+        </div>
+      }
+    </mat-card>
+
+    <mat-card class="analytics__chart-card">
+      <h3>Despesas fixas x variáveis (mês atual)</h3>
+      @if (!hasFixedVariable()) {
+        <p class="app-empty-state">Sem despesas neste mês.</p>
+      } @else {
+        <div class="analytics__chart-wrapper">
+          <app-chart type="doughnut" [data]="fixedVariableChartData()" [options]="expensesChartOptions" />
+        </div>
+      }
+    </mat-card>
+
+    <mat-card class="analytics__chart-card">
+      <h3>Onde está o seu dinheiro</h3>
+      @if (!hasAllocation()) {
+        <p class="app-empty-state">Sem saldo ou valores guardados.</p>
+      } @else {
+        <div class="analytics__chart-wrapper">
+          <app-chart type="doughnut" [data]="allocationChartData()" [options]="expensesChartOptions" />
+        </div>
+      }
+    </mat-card>
+
+    <mat-card class="analytics__chart-card">
+      <h3>Progresso das metas</h3>
+      @if (!hasGoalsWithTarget()) {
+        <p class="app-empty-state">Crie uma meta com valor alvo na aba Metas.</p>
+      } @else {
+        <div class="analytics__chart-wrapper">
+          <app-chart type="bar" [data]="goalsChartData()" [options]="goalsChartOptions" />
+        </div>
+      }
+    </mat-card>
+  </div>
+
+  <mat-card class="analytics__budgets-card" style="margin-top:16px">
+    <h3>Orçamentos do mês</h3>
+    @if (store.budgets().length === 0) {
+      <p class="app-empty-state">Nenhum orçamento definido para este mês.</p>
+    }
+    <div class="analytics__budget-list">
+      @for (budget of store.budgets(); track budget.id) {
+        <div class="analytics__budget-item">
+          <div class="analytics__budget-item-header">
+            <span>{{ budget.categoryName }}</span>
+            <span>{{ budget.currentSpent | currency: 'BRL' }} / {{ budget.limitValue | currency: 'BRL' }}</span>
+          </div>
+          <mat-progress-bar
+            mode="determinate"
+            [value]="budgetProgress(budget.currentSpent, budget.limitValue)"
+            [color]="budgetProgress(budget.currentSpent, budget.limitValue) >= 100 ? 'warn' : 'primary'"
+          />
+        </div>
+      }
+    </div>
+  </mat-card>
+</div>

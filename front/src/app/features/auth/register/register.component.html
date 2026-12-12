@@ -1,0 +1,60 @@
+<div class="auth-page">
+  <mat-card class="auth-card">
+    <div class="auth-card__brand">
+      <div class="auth-card__logo">TCC</div>
+      <h1>Criar conta</h1>
+      <p>Leva menos de um minuto.</p>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="auth-card__form">
+      <mat-form-field appearance="outline" class="app-form-field">
+        <mat-label>Nome</mat-label>
+        <input matInput formControlName="name" autocomplete="name" />
+        @if (form.controls.name.hasError('required')) {
+          <mat-error>Informe seu nome.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="app-form-field">
+        <mat-label>E-mail</mat-label>
+        <input matInput type="email" formControlName="email" autocomplete="email" />
+        @if (form.controls.email.hasError('required')) {
+          <mat-error>Informe seu e-mail.</mat-error>
+        }
+        @if (form.controls.email.hasError('email')) {
+          <mat-error>E-mail inválido.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="app-form-field">
+        <mat-label>Senha</mat-label>
+        <input matInput type="password" formControlName="password" autocomplete="new-password" />
+        @if (form.controls.password.hasError('required')) {
+          <mat-error>Informe uma senha.</mat-error>
+        }
+        @if (form.controls.password.hasError('minlength')) {
+          <mat-error>A senha deve ter ao menos 6 caracteres.</mat-error>
+        }
+      </mat-form-field>
+
+      <button
+        mat-flat-button
+        color="primary"
+        type="submit"
+        class="app-full-width auth-card__submit"
+        [disabled]="loading()"
+      >
+        @if (loading()) {
+          <mat-spinner diameter="20" />
+        } @else {
+          Criar conta
+        }
+      </button>
+    </form>
+
+    <p class="auth-card__footer">
+      Já tem conta?
+      <a routerLink="/login">Entrar</a>
+    </p>
+  </mat-card>
+</div>

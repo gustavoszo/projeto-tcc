@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "http://ecs-alb-1223145252.us-east-2.elb.amazonaws.com/api/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

@@ -1,0 +1,16 @@
+# Só pom.xml e src/ são necessários para o build da imagem
+target/
+avaliacao/
+.mvn/
+mvnw
+mvnw.cmd
+*.md
+.env
+.env.*
+.git/
+.gitignore
+.idea/
+.vscode/
+*.iml
+Dockerfile
+.dockerignore

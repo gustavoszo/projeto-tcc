@@ -1,0 +1,26 @@
+# Perfil usado pelos testes automatizados: banco H2 em memória e chaves
+# fictícias. A LLM é substituída por um mock (AiClient), então nenhum teste
+# depende de rede ou da chave real do Gemini.
+spring:
+  datasource:
+    url: jdbc:h2:mem:tccdb;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1;NON_KEYWORDS=VALUE,MONTH,YEAR
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  ai:
+    google:
+      genai:
+        api-key: chave-ficticia-de-teste
+
+jwt:
+  expiration: 900000
+  key: chave-jwt-ficticia-apenas-para-testes
+
+app:
+  crypto:
+    key: a2tra2tra2tra2tra2tra2tra2tra2tra2tra2tra2s=
+  ai:
+    timeout-seconds: 2

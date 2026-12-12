@@ -1,0 +1,70 @@
+<div class="assistant app-page">
+  <div class="assistant__header">
+    <h2>Assistente Financeiro</h2>
+    <p>Pergunte sobre seus gastos, orçamentos ou peça para registrar um lançamento.</p>
+    <div class="assistant__history" style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap">
+      <select
+        class="assistant__history-select" style="min-width:220px;max-width:360px;padding:8px 10px;border-radius:12px;border:1px solid #e5e5ea;background:#fff;font:inherit"
+        aria-label="Conversas anteriores"
+        [value]="conversationId() ?? ''"
+        (change)="openConversation($any($event.target).value)"
+      >
+        <option value="">Nova conversa</option>
+        @for (c of conversations(); track c.id) {
+          <option [value]="c.id">{{ c.title }}</option>
+        }
+      </select>
+      <button mat-stroked-button type="button" (click)="newConversation()">
+        <mat-icon>add</mat-icon>
+        Nova
+      </button>
+      @if (conversationId()) {
+        <button mat-icon-button type="button" aria-label="Excluir conversa" (click)="deleteConversation()">
+          <mat-icon>delete</mat-icon>
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="assistant__panel">
+    <div class="assistant__feed" #feed>
+      @for (message of messages(); track $index) {
+        @if (message.role === 'assistant') {
+          <div class="assistant__row">
+            <div class="assistant__avatar">A</div>
+            <div class="assistant__bubble assistant__bubble--assistant">{{ message.text }}</div>
+          </div>
+        } @else {
+          <div class="assistant__row assistant__row--end">
+            <div class="assistant__bubble assistant__bubble--user">{{ message.text }}</div>
+          </div>
+        }
+      }
+
+      @if (sending()) {
+        <div class="assistant__row">
+          <div class="assistant__avatar">A</div>
+          <div class="assistant__bubble assistant__bubble--assistant assistant__bubble--typing">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+      }
+    </div>
+
+    <form class="assistant__composer" (ngSubmit)="send()">
+      <mat-form-field appearance="outline" class="app-full-width assistant__input">
+        <input
+          matInput
+          placeholder="Pergunte sobre saldo, orçamentos ou gastos recentes..."
+          [ngModel]="draft()"
+          (ngModelChange)="draft.set($event)"
+          name="message"
+        />
+      </mat-form-field>
+      <button mat-flat-button color="primary" type="submit" [disabled]="sending()">
+        <mat-icon>send</mat-icon>
+        Enviar
+      </button>
+    </form>
+  </div>
+</div>

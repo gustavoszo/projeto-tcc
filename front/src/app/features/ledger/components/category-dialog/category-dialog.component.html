@@ -1,0 +1,44 @@
+<h2 mat-dialog-title>Categorias</h2>
+
+<mat-dialog-content>
+  <form [formGroup]="form" (ngSubmit)="submit()" class="category-dialog__form">
+    <mat-form-field appearance="outline" class="app-form-field">
+      <mat-label>Nome</mat-label>
+      <input matInput formControlName="name" placeholder="Ex.: Mercado" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="app-form-field">
+      <mat-label>Tipo</mat-label>
+      <mat-select formControlName="type">
+        <mat-option value="EXPENSE">Despesa</mat-option>
+        <mat-option value="INCOME">Receita</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <button mat-flat-button color="primary" type="submit" class="app-full-width">
+      Adicionar categoria
+    </button>
+  </form>
+
+  <h3 class="category-dialog__subtitle">Suas categorias</h3>
+
+  @if (customCategories().length === 0) {
+    <p class="app-empty-state">Você ainda não criou categorias próprias.</p>
+  }
+
+  <mat-list>
+    @for (category of customCategories(); track category.id) {
+      <mat-list-item>
+        <span matListItemTitle>{{ category.name }}</span>
+        <span matListItemLine>{{ category.type === 'INCOME' ? 'Receita' : 'Despesa' }}</span>
+        <button mat-icon-button color="warn" (click)="remove(category.id)">
+          <mat-icon>delete</mat-icon>
+        </button>
+      </mat-list-item>
+    }
+  </mat-list>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="close()">Fechar</button>
+</mat-dialog-actions>

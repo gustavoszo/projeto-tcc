@@ -1,0 +1,53 @@
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.history-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 8px;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.03);
+}
+
+.history-item__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.35);
+  flex-shrink: 0;
+
+  &.is-income {
+    background: #34c759;
+  }
+}
+
+.history-item__info {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.history-item__desc {
+  font-weight: 500;
+  font-size: 14px;
+}
+
+.history-item__meta {
+  font-size: 12px;
+  opacity: 0.6;
+}
+
+.history-item__value {
+  font-family: 'Roboto Mono', monospace;
+  font-weight: 600;
+  font-size: 14px;
+
+  &.is-income {
+    color: #34c759;
+  }
+}
