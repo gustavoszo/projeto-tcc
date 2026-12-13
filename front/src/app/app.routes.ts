@@ -47,7 +47,7 @@ export const routes: Routes = [
           import('./features/assistant/assistant.component').then(
             (m) => m.AssistantComponent
           ),
-        title: 'Assistant',
+        title: 'Assistente',
       },
     ],
   },

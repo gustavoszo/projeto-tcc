@@ -1,6 +1,7 @@
 package com.tcc.monolito.entity;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 import com.tcc.monolito.enums.GoalType;
 
@@ -47,4 +48,15 @@ public class Goal {
 
     @Column(name = "saved_value", nullable = false, precision = 15, scale = 2)
     private BigDecimal savedValue;
+
+    // Prazo opcional para atingir a meta.
+    @Column(name = "deadline")
+    private LocalDate deadline;
+
+    // Ícone (nome Material) e cor (#RRGGBB) escolhidos pelo usuário.
+    @Column(length = 30)
+    private String icon;
+
+    @Column(length = 9)
+    private String color;
 }

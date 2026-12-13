@@ -1,0 +1,56 @@
+<form class="dlg" (submit)="$event.preventDefault(); confirm()">
+  <header class="dlg-head">
+    <span class="bubble" [style.background]="bubbleBg" [style.color]="color"><mat-icon>{{ icon }}</mat-icon></span>
+    <div>
+      <h2>{{ title() }}</h2>
+      <p>{{ deposit ? 'Em' : 'De' }} “{{ data.goal.name }}”. {{ deposit ? 'O valor sai do seu saldo disponível.' : 'O valor volta para o seu saldo disponível.' }}</p>
+    </div>
+  </header>
+
+  <div class="field">
+    <label for="mv-amount">Valor (R$)</label>
+    <input
+      id="mv-amount"
+      type="number"
+      step="0.01"
+      min="0"
+      inputmode="decimal"
+      [value]="data.amount ?? ''"
+      (input)="setAmount($event)"
+      autofocus
+    />
+    @if (check().error && amount() > 0) {
+      <span class="err" role="alert">{{ check().error }}</span>
+    }
+  </div>
+
+  @if (check().warning) {
+    <div class="warning" role="alert">
+      <mat-icon>warning_amber</mat-icon>
+      <span>{{ check().warning }}</span>
+    </div>
+  }
+
+  <div class="balance">
+    <div class="balance-main">
+      <span>Saldo disponível:</span>
+      <strong class="num">{{ brl2(data.balance) }}</strong>
+    </div>
+    @if (amount() > 0 && !check().error) {
+      <div class="balance-after num" [class.neg]="check().balanceAfter < 0">Depois: {{ brl2(check().balanceAfter) }}</div>
+    }
+  </div>
+
+  <footer class="dlg-foot">
+    <button type="button" class="btn" (click)="cancel()">Cancelar</button>
+    <button
+      type="submit"
+      class="btn"
+      [class.btn-primary]="!check().warning"
+      [class.btn-warn]="!!check().warning"
+      [disabled]="!!check().error"
+    >
+      {{ check().warning ? (deposit ? 'Guardar mesmo assim' : 'Resgatar mesmo assim') : deposit ? 'Confirmar' : 'Resgatar' }}
+    </button>
+  </footer>
+</form>
