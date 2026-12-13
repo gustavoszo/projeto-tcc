@@ -736,6 +736,9 @@ export interface GoalForecast {
   p50Months: number | null;
   p90Months: number | null;
   neededPerMonth: number;
+  /** Meses considerados na chance: até o prazo da meta ou, sem prazo, o horizonte padrão. */
+  horizonMonths: number;
+  hasDeadline: boolean;
 }
 
 export interface GoalForecastResult {
@@ -744,6 +747,12 @@ export interface GoalForecastResult {
   horizon: number;
   monthlySurplusMedian: number;
   goals: GoalForecast[];
+}
+
+/** Meses (no mínimo 1) até o prazo; null se o prazo já passou. */
+function monthsToDeadline(deadline: string, today: string): number | null {
+  const days = Math.round((toDate(deadline).getTime() - toDate(today).getTime()) / 86_400_000);
+  return days < 0 ? null : Math.max(1, Math.ceil(days / 30.4375 - 0.25));
 }
 
 /**
@@ -803,15 +812,19 @@ export function goalForecast(p: {
       return Number.isFinite(v) ? Math.ceil(v) : null;
     };
     const remaining = num(g.targetValue as number) - num(g.savedValue);
+    const left = g.deadline ? monthsToDeadline(g.deadline, p.today) : null;
+    const h = left ?? horizon;
     return {
       name: g.name,
       saved: num(g.savedValue),
       target: num(g.targetValue as number),
       remaining,
-      pWithin: sorted.filter((h) => h <= horizon).length / sorted.length,
+      pWithin: sorted.filter((x) => x <= h).length / sorted.length,
       p50Months: q(0.5),
       p90Months: q(0.9),
-      neededPerMonth: remaining / horizon,
+      neededPerMonth: remaining / h,
+      horizonMonths: h,
+      hasDeadline: left != null,
     };
   });
 

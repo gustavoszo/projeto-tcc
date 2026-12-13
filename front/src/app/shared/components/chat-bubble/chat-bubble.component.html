@@ -1,0 +1,68 @@
+@if (!hidden()) {
+  @if (open()) {
+    <section class="panel" role="dialog" [attr.aria-label]="'Conversa rápida com ' + name">
+      <header class="panel__head">
+        <div>
+          <div class="panel__title">{{ name }}</div>
+          <div class="panel__sub">Dúvidas rápidas sobre suas finanças</div>
+        </div>
+        <div class="panel__actions">
+          <button type="button" class="icon" title="Nova conversa" aria-label="Nova conversa" (click)="newConversation()">
+            <mat-icon>add_comment</mat-icon>
+          </button>
+          <button type="button" class="icon" title="Abrir conversa completa" aria-label="Abrir conversa completa" (click)="openFull()">
+            <mat-icon>open_in_full</mat-icon>
+          </button>
+          <button type="button" class="icon" title="Fechar" aria-label="Fechar" (click)="close()">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+      </header>
+
+      <div class="panel__feed" #feed aria-live="polite">
+        @for (m of messages(); track $index) {
+          <div class="msg" [class.msg--user]="m.role === 'user'">{{ m.text }}</div>
+        }
+        @if (sending()) {
+          <div class="msg typing" aria-label="Digitando"><span></span><span></span><span></span></div>
+        }
+        @if (onlyWelcome()) {
+          <div class="chips">
+            @for (s of suggestions; track s) {
+              <button type="button" class="chip" (click)="ask(s)">{{ s }}</button>
+            }
+          </div>
+        }
+      </div>
+
+      <form class="panel__form" (ngSubmit)="send()">
+        <textarea
+          #input
+          rows="1"
+          placeholder="Escreva sua pergunta"
+          [ngModel]="draft()"
+          (ngModelChange)="draft.set($event)"
+          name="draft"
+          (keydown)="onKeydown($event)"
+        ></textarea>
+        <button type="submit" class="send" [disabled]="!draft().trim() || sending()" aria-label="Enviar">
+          <mat-icon>arrow_upward</mat-icon>
+        </button>
+      </form>
+    </section>
+  }
+
+  <button
+    type="button"
+    class="bubble"
+    [class.bubble--open]="open()"
+    [attr.aria-label]="open() ? 'Fechar ' + name : 'Abrir ' + name"
+    [attr.aria-expanded]="open()"
+    (click)="toggle()"
+  >
+    <mat-icon>{{ open() ? 'close' : 'chat_bubble' }}</mat-icon>
+    @if (unread() && !open()) {
+      <span class="dot" aria-hidden="true"></span>
+    }
+  </button>
+}

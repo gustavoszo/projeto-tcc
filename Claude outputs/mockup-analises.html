@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup — Análises</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #f5f5f7;
+    --card: #ffffff;
+    --border: #e5e5ea;
+    --text: #1d1d1f;
+    --muted: #6e6e73;
+    --faint: #aeaeb2;
+    --grid: #f0f0f3;
+    --primary: #0071e3;
+    --primary-soft: #e6f0fc;
+    --good: #248a3d;
+    --good-soft: #e4f3e8;
+    --warn: #c25e00;
+    --warn-soft: #fcefe2;
+    --bad: #d70015;
+    --bad-soft: #fde8ea;
+    --neutral-bar: #d1d1d6;
+    --radius: 16px;
+    --s1: 8px; --s2: 16px; --s3: 24px; --s4: 32px;
+  }
+  [data-theme="dark"] {
+    --bg: #0f0f10;
+    --card: #1c1c1e;
+    --border: #2c2c2e;
+    --text: #f5f5f7;
+    --muted: #a1a1a6;
+    --faint: #636366;
+    --grid: #2a2a2c;
+    --primary: #2f8cff;
+    --primary-soft: #14243a;
+    --good: #34c759;
+    --good-soft: #13281b;
+    --warn: #ff9f0a;
+    --warn-soft: #2e2210;
+    --bad: #ff453a;
+    --bad-soft: #321615;
+    --neutral-bar: #48484a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+  .page { max-width: 1120px; margin: 0 auto; padding: var(--s4) var(--s3) 64px; }
+
+  /* Cabeçalho */
+  .header { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); margin-bottom: var(--s3); flex-wrap: wrap; }
+  .header h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+  .header p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+  .header-actions { display: flex; align-items: center; gap: var(--s1); }
+  .month-picker { display: flex; align-items: center; background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 4px; }
+  .month-picker button, .icon-btn {
+    border: 0; background: transparent; color: var(--text); width: 32px; height: 32px; border-radius: 999px;
+    cursor: pointer; display: grid; place-items: center; font-size: 16px;
+  }
+  .month-picker button:hover, .icon-btn:hover { background: var(--grid); }
+  .month-picker span { padding: 0 var(--s1); font-weight: 600; font-size: 14px; min-width: 112px; text-align: center; }
+  .icon-btn { border: 1px solid var(--border); background: var(--card); width: 42px; height: 42px; }
+
+  /* Resumo */
+  .summary { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: var(--s2); margin-bottom: var(--s3); }
+  .stat {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: var(--s3); cursor: pointer; transition: border-color .15s, transform .15s; text-align: left; color: inherit; font: inherit;
+  }
+  .stat:hover { border-color: var(--faint); transform: translateY(-2px); }
+  .alert, .card { transition: border-color .15s, transform .15s; }
+  .alert:hover { border-color: var(--faint); transform: translateY(-1px); }
+  .ring .arc { transition: stroke-dashoffset 1s cubic-bezier(.2,.7,.2,1); }
+  .grow { transform-origin: left center; animation: grow .7s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  .alert { animation: rise .35s ease both; }
+  .alert:nth-child(2) { animation-delay: .06s; } .alert:nth-child(3) { animation-delay: .12s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  .stat-label { font-size: 12px; color: var(--muted); font-weight: 500; display: flex; align-items: center; gap: 6px; }
+  .stat-value { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; margin-top: var(--s1); line-height: 1.1; }
+  .stat-foot { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .stat-health { display: flex; align-items: center; gap: var(--s3); }
+  .ring { position: relative; width: 84px; height: 84px; flex: none; }
+  .ring svg { transform: rotate(-90deg); }
+  .ring-value { position: absolute; inset: 0; display: grid; place-items: center; font-size: 26px; font-weight: 700; }
+
+  .pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .pill-good { background: var(--good-soft); color: var(--good); }
+  .pill-warn { background: var(--warn-soft); color: var(--warn); }
+  .pill-bad { background: var(--bad-soft); color: var(--bad); }
+  .pill-neutral { background: var(--grid); color: var(--muted); }
+  .pill-good { color: #1e7434; }
+  .pill-warn { color: #a34f00; }
+  .pill-bad { color: #b80012; }
+  [data-theme="dark"] .pill-good, [data-theme="dark"] .pill-warn, [data-theme="dark"] .pill-bad { color: inherit; }
+  .status { font-size: 12px; font-weight: 600; }
+  .status-good { color: var(--good); }
+  .status-warn { color: var(--warn); }
+  .status-bad { color: var(--bad); }
+
+  /* Alertas */
+  .section-title { font-size: 17px; font-weight: 700; margin: 0 0 var(--s2); display: flex; align-items: center; gap: var(--s1); }
+  .section-title .count { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--grid); padding: 2px 8px; border-radius: 999px; }
+  .alerts { display: flex; flex-direction: column; gap: var(--s1); margin-bottom: var(--s4); }
+  .alert {
+    display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--s2);
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s2) var(--s3);
+    position: relative; overflow: hidden;
+  }
+
+  .alert-title { font-weight: 600; }
+  .alert-kind { font-size: 12px; font-weight: 600; margin-bottom: 2px; }
+  .bad .alert-kind { color: var(--bad); }
+  .warn .alert-kind { color: var(--warn); }
+  .info .alert-kind { color: var(--primary); }
+  .alert-text { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+  .btn {
+    border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; font-size: 13px; font-weight: 600;
+    padding: 8px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  }
+  .btn:hover { background: var(--grid); }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary); filter: brightness(1.08); }
+
+  /* Abas */
+  .tabs { display: flex; gap: 4px; background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 4px; width: fit-content; margin-bottom: var(--s3); overflow-x: auto; max-width: 100%; }
+  .tab {
+    border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 14px; font-weight: 600;
+    padding: 8px 18px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  }
+  .tab[aria-selected="true"] { background: var(--text); color: var(--card); }
+  .panel { display: none; animation: fade .25s ease; }
+  .panel.active { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  /* Cards */
+  .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: var(--s2); }
+  .span-12 { grid-column: span 12; } .span-7 { grid-column: span 7; } .span-5 { grid-column: span 5; }
+  .span-6 { grid-column: span 6; } .span-4 { grid-column: span 4; } .span-8 { grid-column: span 8; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s3); min-width: 0; }
+  .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s1); }
+  .card-q { font-size: 13px; color: var(--muted); font-weight: 500; margin: 0; }
+  .card-answer { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; margin: 6px 0 var(--s2); line-height: 1.3; }
+  .info-btn {
+    border: 1px solid var(--border); background: transparent; color: var(--muted); width: 24px; height: 24px; border-radius: 999px;
+    font-size: 12px; font-weight: 700; cursor: help; position: relative; flex: none; font-family: Georgia, serif;
+  }
+  .info-btn:hover::after, .info-btn:focus::after {
+    content: attr(data-tip); position: absolute; right: 0; top: 30px; width: 260px; z-index: 10;
+    background: var(--text); color: var(--card); font: 12px/1.45 -apple-system, sans-serif; text-align: left;
+    padding: 10px 12px; border-radius: 10px; font-weight: 400;
+  }
+  .chart { position: relative; height: 240px; }
+  .chart.tall { height: 300px; }
+  .chart.short { height: 180px; }
+  .card-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); margin-top: var(--s2); padding-top: var(--s2); border-top: 1px solid var(--grid); font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+
+  /* Listas */
+  .rows { display: flex; flex-direction: column; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); padding: 12px 0; border-bottom: 1px solid var(--grid); }
+  .row:last-child { border-bottom: 0; }
+  .row-main { min-width: 0; }
+  .row-title { font-weight: 600; font-size: 14px; }
+  .row-sub { font-size: 12px; color: var(--muted); }
+  .row-value { font-weight: 700; text-align: right; }
+
+  .progress { height: 8px; background: var(--grid); border-radius: 999px; overflow: hidden; margin-top: 6px; position: relative; }
+  .progress > span { display: block; height: 100%; border-radius: 999px; }
+  .budget { padding: 12px 0; border-bottom: 1px solid var(--grid); }
+  .budget:last-child { border-bottom: 0; }
+  .budget-top { display: flex; justify-content: space-between; align-items: center; gap: var(--s1); font-size: 14px; }
+  .budget-bar { height: 10px; background: var(--grid); border-radius: 999px; position: relative; margin-top: 8px; }
+  .budget-bar .spent { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; }
+  .budget-bar .proj { position: absolute; top: 0; bottom: 0; border-radius: 999px; opacity: .35; }
+  .budget-bar .limit { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); border-radius: 2px; }
+  .budget-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  .rule { display: flex; flex-direction: column; gap: 14px; }
+  .rule-item .rule-top { display: flex; justify-content: space-between; font-size: 14px; }
+  .rule-item .progress { height: 10px; }
+  .rule-item .ref { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text); }
+
+  .ai {
+    background: linear-gradient(135deg, var(--primary-soft), var(--card) 60%);
+    border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s3); margin-top: var(--s2);
+  }
+  .ai-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s1); flex-wrap: wrap; }
+  .ai-head { display: flex; align-items: center; gap: var(--s1); font-size: 13px; font-weight: 600; color: var(--primary); }
+  .ai p { margin: var(--s1) 0 0; font-size: 15px; }
+  .ai small { display: block; margin-top: var(--s1); color: var(--muted); font-size: 12px; }
+
+  .legend { display: flex; gap: var(--s2); flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-bottom: var(--s1); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+  .split { display: flex; gap: 4px; height: 36px; margin-top: var(--s1); }
+  .split span { border-radius: 8px; }
+  .split-legend { display: flex; flex-direction: column; gap: var(--s2); margin-top: var(--s3); font-size: 14px; }
+  .split-legend > div { display: flex; gap: 10px; align-items: flex-start; }
+  .split-legend i { width: 10px; height: 10px; border-radius: 3px; margin-top: 5px; flex: none; }
+  .note { font-size: 12px; color: var(--muted); text-align: center; margin-top: var(--s4); }
+
+  @media (max-width: 900px) {
+    .summary { grid-template-columns: 1fr 1fr; }
+    .stat-health { grid-column: span 2; }
+    .span-7, .span-5, .span-6, .span-4, .span-8 { grid-column: span 12; }
+  }
+  @media (max-width: 560px) {
+    .page { padding: var(--s3) var(--s2) 48px; }
+    .summary { grid-template-columns: 1fr; }
+    .stat-health { grid-column: span 1; }
+    .alert { grid-template-columns: 1fr; }
+    .alert .btn { justify-self: start; }
+    .header h1 { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="header">
+    <div>
+      <h1>Análises</h1>
+      <p>Atualizado hoje, 13 de dezembro</p>
+    </div>
+    <div class="header-actions">
+      <div class="month-picker" aria-label="Mês">
+        <button aria-label="Mês anterior">‹</button>
+        <span>Dezembro 2026</span>
+        <button aria-label="Próximo mês">›</button>
+      </div>
+      <button class="icon-btn" id="themeBtn" title="Alternar tema claro/escuro" aria-label="Alternar tema">☾</button>
+    </div>
+  </header>
+
+  <!-- Resumo -->
+  <section class="summary">
+    <button class="stat stat-health" data-goto="planejar">
+      <div class="ring">
+        <svg width="84" height="84" viewBox="0 0 84 84">
+          <circle cx="42" cy="42" r="36" fill="none" stroke="var(--grid)" stroke-width="8"/>
+          <circle cx="42" cy="42" r="36" fill="none" stroke="var(--good)" stroke-width="8" stroke-linecap="round"
+                  stroke-dasharray="226.2" stroke-dashoffset="226.2" class="arc" data-offset="49.8"/>
+        </svg>
+        <div class="ring-value num" data-count="78">78</div>
+      </div>
+      <div>
+        <div class="stat-label">Saúde financeira</div>
+        <div style="margin-top:6px"><span class="pill pill-good">✓ Saudável</span></div>
+        <div class="stat-foot">+6 pontos desde novembro</div>
+      </div>
+    </button>
+    <button class="stat" data-goto="futuro">
+      <div class="stat-label">Saldo previsto em 30 dias</div>
+      <div class="stat-value num">R$ 6.120</div>
+      <div class="stat-foot">Hoje: R$ 4.860</div>
+    </button>
+    <button class="stat" data-goto="mes">
+      <div class="stat-label">Orçamentos em risco</div>
+      <div class="stat-value num" style="color:var(--warn)">1 de 3</div>
+      <div class="stat-foot">Lazer deve estourar</div>
+    </button>
+    <button class="stat" data-goto="mes">
+      <div class="stat-label">Gastos fora do padrão</div>
+      <div class="stat-value num" style="color:var(--bad)">1</div>
+      <div class="stat-foot">Nos últimos 45 dias</div>
+    </button>
+  </section>
+
+    <div class="ai" style="margin:0 0 var(--s4)">
+      <div class="ai-top">
+        <div class="ai-head">✦ Resumo do mês</div>
+        <span class="pill pill-good" title="Risco de comprometimento do orçamento: despesas usam 61% das receitas do mês">✓ Risco do mês: baixo</span>
+      </div>
+      <p>Seu mês está sob controle: as despesas usam 61% da renda. O ponto de atenção é Lazer, que já passou de 80% do limite com 18 dias pela frente. Segurar os gastos de fim de semana deve bastar para fechar dentro do orçamento.</p>
+      <small>Gerado pelo assistente de IA a partir dos números da tela. Caráter orientativo.</small>
+  </div>
+
+  <!-- Alertas -->
+  <h2 class="section-title">Precisa da sua atenção <span class="count">3</span></h2>
+  <section class="alerts">
+    <div class="alert bad">
+      <div>
+        <div class="alert-kind">Orçamento</div>
+        <div class="alert-title">Lazer deve estourar por volta do dia 22</div>
+        <div class="alert-text">Projeção de R$ 410 para um limite de R$ 350. Você já gastou R$ 290.</div>
+      </div>
+      <button class="btn">Ajustar orçamento</button>
+    </div>
+    <div class="alert warn">
+      <div>
+        <div class="alert-kind">Gasto incomum</div>
+        <div class="alert-title">Restaurante de R$ 380 está 3,4× acima do seu normal</div>
+        <div class="alert-text">Seu gasto típico com restaurante é R$ 112. Lançado em 09/12, no cartão de crédito.</div>
+      </div>
+      <button class="btn">Ver lançamento</button>
+    </div>
+    <div class="alert info">
+      <div>
+        <div class="alert-kind">Gasto fixo</div>
+        <div class="alert-title">Internet se repete todo mês e não é recorrente</div>
+        <div class="alert-text">R$ 99,90 por mês, R$ 1.199 por ano. Cadastrar melhora a previsão de saldo.</div>
+      </div>
+      <button class="btn">Tornar recorrente</button>
+    </div>
+  </section>
+
+  <!-- Abas -->
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="true" data-tab="mes">Este mês</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="futuro">Futuro</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="habitos">Hábitos</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="planejar">Planejar</button>
+  </nav>
+
+  <!-- ESTE MÊS -->
+  <section class="panel active" id="panel-mes">
+    <div class="grid">
+      <article class="card span-7">
+        <div class="card-head">
+          <p class="card-q">Por que gastei mais que no mês passado?</p>
+          <button class="info-btn" data-tip="Compara dezembro até o dia 13 com novembro até o mesmo dia. Vermelho = categoria que aumentou; verde = que diminuiu.">i</button>
+        </div>
+        <div class="card-answer">Até o dia 13, você gastou <span class="num">R$ 470</span> a mais, quase tudo em Lazer</div>
+        <div class="chart"><canvas id="cVariance"></canvas></div>
+        <div class="card-foot">
+          <span>Lazer: 1 → 3 lançamentos (frequência, não preço).</span>
+        </div>
+      </article>
+
+      <article class="card span-5">
+        <div class="card-head">
+          <p class="card-q">Vou fechar o mês dentro dos orçamentos?</p>
+          <button class="info-btn" data-tip="A parte sólida é o que já foi gasto; a parte clara é a projeção até o dia 31, baseada em como você costuma gastar ao longo do mês. A linha preta é o limite.">i</button>
+        </div>
+        <div class="card-answer">2 de 3 no ritmo certo</div>
+        <div class="budget">
+          <div class="budget-top"><strong>Lazer</strong><span class="pill pill-bad">Vai estourar</span></div>
+          <div class="budget-bar">
+            <div class="proj" style="left:0;width:100%;background:var(--bad)"></div>
+            <div class="spent" style="width:70.7%;background:var(--bad)"></div>
+            <div class="limit" style="left:85.4%"></div>
+          </div>
+          <div class="budget-sub num">R$ 290 de R$ 350, projeção de R$ 410</div>
+        </div>
+        <div class="budget">
+          <div class="budget-top"><strong>Alimentação</strong><span class="pill pill-warn">Perto do limite</span></div>
+          <div class="budget-bar">
+            <div class="proj" style="left:0;width:88%;background:var(--warn)"></div>
+            <div class="spent" style="width:52%;background:var(--warn)"></div>
+            <div class="limit" style="left:100%"></div>
+          </div>
+          <div class="budget-sub num">R$ 520 de R$ 1.000, projeção de R$ 880</div>
+        </div>
+        <div class="budget">
+          <div class="budget-top"><strong>Transporte</strong><span class="pill pill-good">No ritmo</span></div>
+          <div class="budget-bar">
+            <div class="proj" style="left:0;width:84%;background:var(--good)"></div>
+            <div class="spent" style="width:65%;background:var(--good)"></div>
+            <div class="limit" style="left:100%"></div>
+          </div>
+          <div class="budget-sub num">R$ 260 de R$ 400, projeção de R$ 335</div>
+        </div>
+      </article>
+
+      <article class="card span-7">
+        <div class="card-head">
+          <p class="card-q">Para onde foi o dinheiro este mês?</p>
+          <button class="info-btn" data-tip="Despesas já lançadas em dezembro, por categoria, da maior para a menor.">i</button>
+        </div>
+        <div class="card-answer">Moradia leva quase metade dos gastos</div>
+        <div class="chart"><canvas id="cCategory"></canvas></div>
+      </article>
+
+      <article class="card span-5">
+        <div class="card-head">
+          <p class="card-q">Quanto do gasto é fixo?</p>
+          <button class="info-btn" data-tip="Fixas: geradas por recorrência ou parcela. Variáveis: lançadas no dia a dia.">i</button>
+        </div>
+        <div class="card-answer">58% do que você gasta já está comprometido</div>
+        <div class="split">
+          <span style="width:58%;background:var(--primary)"></span><span style="width:42%;background:var(--neutral-bar)"></span>
+        </div>
+        <div class="split-legend">
+          <div><i style="background:var(--primary)"></i><div><strong class="num">R$ 1.840</strong><div class="row-sub">Fixas: aluguel, streaming e 2 parcelas</div></div></div>
+          <div><i style="background:var(--neutral-bar)"></i><div><strong class="num">R$ 1.270</strong><div class="row-sub">Variáveis: dia a dia</div></div></div>
+        </div>
+        <div class="card-foot"><span>Quanto maior a parte fixa, menos margem para imprevistos.</span></div>
+      </article>
+
+      <article class="card span-12">
+        <div class="card-head">
+          <p class="card-q">Algum gasto fugiu do meu normal?</p>
+          <button class="info-btn" data-tip="Cada ponto é uma despesa dos últimos 6 meses. Em vermelho, as que estão muito acima do normal da própria categoria (mediana e desvio absoluto mediano).">i</button>
+        </div>
+        <div class="card-answer">1 gasto fora do padrão em 45 dias</div>
+        <div class="chart"><canvas id="cAnomaly"></canvas></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- FUTURO -->
+  <section class="panel" id="panel-futuro">
+    <div class="grid">
+      <article class="card span-12">
+        <div class="card-head">
+          <p class="card-q">Vou ficar no azul nos próximos 3 meses?</p>
+          <button class="info-btn" data-tip="Soma o que já é certo (salário, aluguel, parcelas) com uma estimativa dos gastos do dia a dia. A faixa mostra onde o saldo deve ficar em 80% dos cenários.">i</button>
+        </div>
+        <div class="card-answer">Sim. O ponto mais baixo é <span class="num" id="fcMin">R$ 3.940</span>, em <span id="fcMinDate">04/01</span></div>
+        <div class="legend"><span><i style="background:var(--primary)"></i>Saldo previsto</span><span><i style="background:var(--primary-soft)"></i>Faixa provável (80%)</span></div>
+        <div class="chart tall"><canvas id="cForecast"></canvas></div>
+      </article>
+
+      <article class="card span-7">
+        <div class="card-head">
+          <p class="card-q">Quanto já está comprometido nos próximos meses?</p>
+          <button class="info-btn" data-tip="Parcelas já lançadas e recorrências ativas, mês a mês.">i</button>
+        </div>
+        <div class="card-answer">R$ 2.080 por mês até abril, caindo depois</div>
+        <div class="legend"><span><i style="background:var(--primary)"></i>Recorrentes</span><span><i style="background:var(--neutral-bar)"></i>Parcelas</span></div>
+        <div class="chart"><canvas id="cCommit"></canvas></div>
+      </article>
+
+      <article class="card span-5">
+        <div class="card-head">
+          <p class="card-q">Vou atingir minhas metas?</p>
+          <button class="info-btn" data-tip="Simulação de 2.000 cenários sorteando as sobras mensais que você já teve.">i</button>
+        </div>
+        <div class="card-answer">Viagem em 3 meses; reserva em 1 ano e meio</div>
+        <div class="rows">
+          <div class="row">
+            <div class="row-main" style="flex:1">
+              <div class="row-title">Viagem de fim de ano</div>
+              <div class="row-sub num">R$ 1.200 de R$ 4.000, em cerca de 3 meses</div>
+              <div class="progress"><span style="width:30%;background:var(--primary)"></span></div>
+            </div>
+            <span class="pill pill-good num">96%</span>
+          </div>
+          <div class="row">
+            <div class="row-main" style="flex:1">
+              <div class="row-title">Reserva de emergência</div>
+              <div class="row-sub num">R$ 2.500 de R$ 10.000, em cerca de 18 meses</div>
+              <div class="progress"><span style="width:25%;background:var(--primary)"></span></div>
+            </div>
+            <span class="pill pill-warn num">41%</span>
+          </div>
+        </div>
+        <div class="card-foot"><span>% = chance de atingir em 12 meses</span><button class="btn">Definir prazos</button></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- HÁBITOS -->
+  <section class="panel" id="panel-habitos">
+    <div class="grid">
+      <article class="card span-7">
+        <div class="card-head">
+          <p class="card-q">Em que dias eu gasto mais?</p>
+          <button class="info-btn" data-tip="Gasto médio por dia da semana nas despesas do dia a dia (últimos 90 dias). Um teste estatístico (Kruskal-Wallis) separa hábito de acaso.">i</button>
+        </div>
+        <div class="card-answer">Sábado: 2,1× a média dos outros dias</div>
+        <div class="chart"><canvas id="cWeekday"></canvas></div>
+        <div class="card-foot"><span>Diferença estatisticamente significativa (p = 0,02).</span></div>
+      </article>
+
+      <article class="card span-5">
+        <div class="card-head">
+          <p class="card-q">O salário muda meu comportamento?</p>
+          <button class="info-btn" data-tip="Compara o gasto diário nos 7 dias após a maior receita do mês com os demais dias.">i</button>
+        </div>
+        <div class="card-answer">Sim: você gasta 2,4× mais na semana do salário</div>
+        <div class="chart short"><canvas id="cSalary"></canvas></div>
+        <div class="card-foot"><span>Dica: separe o valor das metas no dia do pagamento.</span></div>
+      </article>
+
+      <article class="card span-12">
+        <div class="card-head">
+          <p class="card-q">Que gastos se repetem todo mês sem estar cadastrados?</p>
+          <button class="info-btn" data-tip="Despesas com descrição e valor parecidos, a cada 26 a 35 dias, que não são recorrências cadastradas.">i</button>
+        </div>
+        <div class="card-answer">2 gastos somam <span class="num">R$ 360</span> por mês (<span class="num">R$ 4.319</span> por ano)</div>
+        <div class="rows">
+          <div class="row">
+            <div class="row-main"><div class="row-title">Combustível</div><div class="row-sub">Transporte, 7 lançamentos, o último em 11/12</div></div>
+            <div style="display:flex;align-items:center;gap:16px">
+              <div class="row-value num">R$ 260/mês<div class="row-sub">R$ 3.120/ano</div></div>
+              <button class="btn">Tornar recorrente</button>
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-main"><div class="row-title">Internet <span class="pill pill-warn" style="margin-left:6px">subiu 5%</span></div><div class="row-sub">Contas e serviços, 6 lançamentos, o último em 15/11</div></div>
+            <div style="display:flex;align-items:center;gap:16px">
+              <div class="row-value num">R$ 99,90/mês<div class="row-sub">R$ 1.199/ano</div></div>
+              <button class="btn">Tornar recorrente</button>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- PLANEJAR -->
+  <section class="panel" id="panel-planejar">
+    <div class="grid">
+      <article class="card span-5">
+        <div class="card-head">
+          <p class="card-q">Como está minha saúde financeira?</p>
+          <button class="info-btn" data-tip="Nota de 0 a 100: média ponderada de poupança (30%), reserva (25%), compromissos fixos (20%), orçamentos (15%) e estabilidade (10%). Depois, o risco do mês ajusta a nota: médio tira 5 pontos; alto tira 15 e limita a nota a 59.">i</button>
+        </div>
+        <div class="card-answer">78 pontos. O que mais pesa é a reserva</div>
+        <div class="rows">
+          <div class="row"><div class="row-main" style="flex:1"><div class="row-title">Reserva de emergência</div><div class="row-sub">Cobre 2,8 meses (ideal: 6)</div><div class="progress"><span style="width:47%;background:var(--bad)"></span></div></div><span class="num row-value">47</span></div>
+          <div class="row"><div class="row-main" style="flex:1"><div class="row-title">Orçamentos cumpridos</div><div class="row-sub">2 de 3 no limite</div><div class="progress"><span style="width:67%;background:var(--warn)"></span></div></div><span class="num row-value">67</span></div>
+          <div class="row"><div class="row-main" style="flex:1"><div class="row-title">Compromissos fixos</div><div class="row-sub">35% da renda (ideal: até 30%)</div><div class="progress"><span style="width:85%;background:var(--good)"></span></div></div><span class="num row-value">85</span></div>
+          <div class="row"><div class="row-main" style="flex:1"><div class="row-title">Estabilidade dos gastos</div><div class="row-sub">Variação de 6% entre meses</div><div class="progress"><span style="width:93%;background:var(--good)"></span></div></div><span class="num row-value">93</span></div>
+          <div class="row"><div class="row-main" style="flex:1"><div class="row-title">Taxa de poupança</div><div class="row-sub">Sobra 39% da renda (ideal: 20%)</div><div class="progress"><span style="width:100%;background:var(--good)"></span></div></div><span class="num row-value">100</span></div>
+        </div>
+      <div class="card-foot"><span>Risco do mês baixo: sem ajuste na nota.</span></div>
+      </article>
+
+      <article class="card span-7">
+        <div class="card-head">
+          <p class="card-q">Que limite faz sentido para cada categoria?</p>
+          <button class="info-btn" data-tip="O limite sugerido é um valor que você já cumpriu em 7 de cada 10 meses (percentil 70 do gasto mensal).">i</button>
+        </div>
+        <div class="card-answer">3 categorias ainda sem orçamento</div>
+        <div class="legend"><span><i style="background:var(--neutral-bar)"></i>Gasto típico</span><span><i style="background:var(--primary)"></i>Sugerido</span><span><i style="background:var(--text)"></i>Limite atual</span></div>
+        <div class="chart"><canvas id="cSuggest"></canvas></div>
+        <div class="card-foot">
+          <span>Moradia, Contas e Saúde ainda sem limite.</span>
+          <button class="btn btn-primary">Criar 3 orçamentos sugeridos</button>
+        </div>
+      </article>
+
+      <article class="card span-5">
+        <div class="card-head">
+          <p class="card-q">Onde está o meu dinheiro?</p>
+          <button class="info-btn" data-tip="Disponível = saldo das contas. Metas e investimentos = valores guardados, que já saíram do saldo disponível.">i</button>
+        </div>
+        <div class="card-answer">Você tem <span class="num">R$ 11.560</span>; 58% está guardado</div>
+        <div class="split">
+          <span style="width:42%;background:var(--good)"></span><span style="width:32%;background:var(--primary)"></span><span style="width:26%;background:var(--neutral-bar)"></span>
+        </div>
+        <div class="split-legend">
+          <div><i style="background:var(--good)"></i><div><strong class="num">R$ 4.860</strong> (42%)<div class="row-sub">Disponível para gastar</div></div></div>
+          <div><i style="background:var(--primary)"></i><div><strong class="num">R$ 3.700</strong> (32%)<div class="row-sub">Em metas: reserva e viagem</div></div></div>
+          <div><i style="background:var(--neutral-bar)"></i><div><strong class="num">R$ 3.000</strong> (26%)<div class="row-sub">Investido: Tesouro Selic</div></div></div>
+        </div>
+      </article>
+
+      <article class="card span-7">
+        <div class="card-head">
+          <p class="card-q">Minha renda está bem dividida?</p>
+          <button class="info-btn" data-tip="Referência 50/30/20: até 50% em necessidades, 30% em desejos e pelo menos 20% em poupança. A linha preta marca a referência.">i</button>
+        </div>
+        <div class="card-answer">Sim. Você poupa o dobro da referência</div>
+        <div class="rule">
+          <div class="rule-item"><div class="rule-top"><span>Necessidades</span><span class="num"><strong>49%</strong> <span style="color:var(--muted)">referência 50%</span></span></div><div class="progress"><span style="width:49%;background:var(--primary)"></span><i class="ref" style="left:50%"></i></div></div>
+          <div class="rule-item"><div class="rule-top"><span>Desejos</span><span class="num"><strong>12%</strong> <span style="color:var(--muted)">referência 30%</span></span></div><div class="progress"><span style="width:12%;background:var(--primary)"></span><i class="ref" style="left:30%"></i></div></div>
+          <div class="rule-item"><div class="rule-top"><span>Poupança</span><span class="num"><strong>39%</strong> <span style="color:var(--muted)">referência 20%</span></span></div><div class="progress"><span style="width:39%;background:var(--good)"></span><i class="ref" style="left:20%"></i></div></div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <p class="note">Mockup com números ilustrativos, baseados no usuário demo. Os botões não executam ações.</p>
+</div>
+
+<script>
+  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+  const charts = {};
+  const built = new Set();
+
+  function base(extra = {}) {
+    Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, Inter, Segoe UI, Roboto, sans-serif';
+    Chart.defaults.font.size = 12;
+    Chart.defaults.color = css('--muted');
+    return {
+      responsive: true, maintainAspectRatio: false,
+      animation: { duration: 700, easing: 'easeOutCubic' },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: css('--text'), titleColor: css('--card'), bodyColor: css('--card'),
+          padding: 10, cornerRadius: 8, displayColors: false,
+        },
+      },
+      ...extra,
+    };
+  }
+  const yGrid = () => ({ grid: { color: css('--grid') }, border: { display: false } });
+  const noGrid = () => ({ grid: { display: false }, border: { display: false } });
+
+  // Rótulo de valor na ponta das barras
+  const valueLabels = {
+    id: 'valueLabels',
+    afterDatasetsDraw(chart, _a, opts) {
+      if (!opts || !opts.on) return;
+      const { ctx } = chart;
+      ctx.save();
+      ctx.font = '600 11px -apple-system, sans-serif';
+      ctx.fillStyle = css('--muted');
+      chart.data.datasets.forEach((ds, di) => {
+        if (opts.only !== undefined && opts.only !== di) return;
+        chart.getDatasetMeta(di).data.forEach((bar, i) => {
+          const raw = ds.data[i];
+          if (raw == null) return;
+          const v = Array.isArray(raw) ? raw[1] - raw[0] : raw;
+          const txt = opts.fmt ? opts.fmt(v, i) : brl(v);
+          if (chart.options.indexAxis === 'y') {
+            ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+            ctx.fillText(txt, bar.x + 6, bar.y);
+          } else {
+            ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+            const top = Array.isArray(raw) ? Math.min(bar.y, bar.base) : bar.y;
+            ctx.fillText(txt, bar.x, top - 4);
+          }
+        });
+      });
+      ctx.restore();
+    },
+  };
+  Chart.register(valueLabels);
+
+  const builders = {
+    mes() {
+      // Cascata
+      const steps = [['Novembro', 0, 2640, 'total'], ['Lazer', 0, 420], ['Alimentação', 0, 95], ['Outras', 0, 25], ['Saúde', 0, -30], ['Transporte', 0, -40], ['Dezembro', 0, 3110, 'total']];
+      let run = 0; const data = [], colors = [];
+      steps.forEach(([n, _, v, t]) => {
+        if (t === 'total') { data.push([0, v]); colors.push(css('--text')); run = v; }
+        else { data.push([run, run + v]); colors.push(v > 0 ? css('--bad') : css('--good')); run += v; }
+      });
+      charts.variance = new Chart(cVariance, {
+        type: 'bar',
+        data: { labels: steps.map((s) => s[0]), datasets: [{ data, backgroundColor: colors, borderRadius: 4, maxBarThickness: 44 }] },
+        options: base({
+          layout: { padding: { top: 18 } },
+          plugins: { ...base().plugins, valueLabels: { on: true, fmt: (v, i) => (i === 0 || i === steps.length - 1 ? brl(v) : (v > 0 ? '+' : '−') + brl(Math.abs(v))) },
+            tooltip: { ...base().plugins.tooltip, enabled: false } },
+          scales: { x: { ...noGrid(), ticks: { maxRotation: 0, autoSkip: false, font: { size: 11 } } }, y: { ...yGrid(), min: 2000, ticks: { callback: (v) => brl(v), maxTicksLimit: 5 } } },
+        }),
+      });
+
+      // Categorias
+      const cat = [['Moradia', 1500], ['Alimentação', 520], ['Educação', 300], ['Transporte', 260], ['Lazer', 290], ['Saúde', 85], ['Contas', 0]].filter((c) => c[1] > 0).sort((a, b) => b[1] - a[1]);
+      charts.category = new Chart(cCategory, {
+        type: 'bar',
+        data: { labels: cat.map((c) => c[0]), datasets: [{ data: cat.map((c) => c[1]), backgroundColor: cat.map((_, i) => (i === 0 ? css('--primary') : css('--neutral-bar'))), borderRadius: 4, barThickness: 16 }] },
+        options: base({ indexAxis: 'y', layout: { padding: { right: 60 } }, plugins: { ...base().plugins, valueLabels: { on: true } },
+          scales: { x: { display: false }, y: noGrid() } }),
+      });
+
+      // Anomalias
+      const cats = ['Alimentação', 'Transporte', 'Contas', 'Lazer'];
+      const normals = [];
+      const seeds = [[150, 520, 555, 140, 90, 115, 160, 535, 150, 105], [260, 280, 75, 60, 90, 280, 65], [99.9, 150, 162, 99.9, 174, 155], [110, 140, 170, 120, 150, 135, 140]];
+      seeds.forEach((arr, ci) => arr.forEach((v, k) => normals.push({ x: ci + (((k * 37) % 100) / 100 - 0.5) * 0.5, y: v })));
+      charts.anomaly = new Chart(cAnomaly, {
+        type: 'scatter',
+        data: { datasets: [
+          { label: 'Normal', data: normals, backgroundColor: css('--faint'), pointRadius: 4, pointHoverRadius: 6 },
+          { label: 'Fora do padrão', data: [{ x: 0.08, y: 380 }], backgroundColor: css('--bad'), pointRadius: 8, pointHoverRadius: 10 },
+        ] },
+        options: base({
+          plugins: { ...base().plugins, legend: { display: true, position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } },
+            tooltip: { ...base().plugins.tooltip, callbacks: { label: (c) => (c.datasetIndex === 1 ? 'Restaurante · 09/12 · ' : '') + brl(c.raw.y) } } },
+          scales: { x: { ...noGrid(), min: -0.5, max: 3.5, ticks: { stepSize: 1, callback: (v) => cats[Math.round(v)] ?? '' } },
+                    y: { ...yGrid(), beginAtZero: true, ticks: { callback: (v) => brl(v), maxTicksLimit: 5 } } },
+        }),
+      });
+    },
+
+    futuro() {
+      const labels = [], mid = [], lo = [], hi = [];
+      let bal = 4860; const start = new Date(2026, 11, 13);
+      for (let i = 1; i <= 90; i++) {
+        const d = new Date(start); d.setDate(d.getDate() + i);
+        const day = d.getDate();
+        bal -= 72;
+        if (day === 5) bal += 5200;
+        if (day === 10) bal -= 1500;
+        if (day === 6) bal -= 300;
+        if (day === 13) bal -= 240;
+        if (day === 3) bal -= 39.9;
+        if (day === 15) bal -= 99.9;
+        const spread = 1.28 * Math.sqrt(i / 7) * 260;
+        labels.push(`${String(day).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`);
+        mid.push(Math.round(bal)); lo.push(Math.round(bal - spread)); hi.push(Math.round(bal + spread));
+      }
+      const minI = mid.indexOf(Math.min(...mid));
+      document.getElementById('fcMin').textContent = brl(mid[minI]);
+      document.getElementById('fcMinDate').textContent = labels[minI];
+      charts.forecast = new Chart(cForecast, {
+        type: 'line',
+        data: { labels, datasets: [
+          { data: lo, borderWidth: 0, pointRadius: 0, fill: '+1', backgroundColor: css('--primary-soft'), order: 2 },
+          { data: hi, borderWidth: 0, pointRadius: 0, fill: false, order: 3 },
+          { order: 0, data: mid, borderColor: css('--primary'), borderWidth: 2.5, pointRadius: 0, tension: 0.25, label: 'Saldo previsto' },
+        ] },
+        options: base({
+          interaction: { mode: 'index', intersect: false },
+          plugins: { ...base().plugins, tooltip: { ...base().plugins.tooltip, filter: (i) => i.datasetIndex === 2,
+            callbacks: { label: (c) => `${brl(c.raw)} (entre ${brl(lo[c.dataIndex])} e ${brl(hi[c.dataIndex])})` } } },
+          scales: { x: { ...noGrid(), ticks: { maxTicksLimit: 7 } }, y: { ...yGrid(), beginAtZero: true, ticks: { callback: (v) => brl(v), maxTicksLimit: 5 } } },
+        }),
+      });
+
+      const months = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun'];
+      charts.commit = new Chart(cCommit, {
+        type: 'bar',
+        data: { labels: months, datasets: [
+          { label: 'Recorrentes', data: [1540, 1540, 1540, 1540, 1540, 1500], backgroundColor: css('--primary'), barThickness: 28 },
+          { label: 'Parcelas', data: [540, 540, 540, 540, 300, 300], backgroundColor: css('--neutral-bar'), borderRadius: { topLeft: 4, topRight: 4 }, borderSkipped: false, barThickness: 28 },
+        ] },
+        options: base({
+          plugins: { ...base().plugins, tooltip: { ...base().plugins.tooltip, displayColors: true, callbacks: { label: (c) => `${c.dataset.label}: ${brl(c.raw)}` } } },
+          scales: { x: { ...noGrid(), stacked: true }, y: { ...yGrid(), stacked: true, ticks: { callback: (v) => brl(v), maxTicksLimit: 4 } } },
+        }),
+      });
+    },
+
+    habitos() {
+      const days = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+      const vals = [58, 31, 36, 42, 39, 61, 104];
+      charts.weekday = new Chart(cWeekday, {
+        type: 'bar',
+        data: { labels: days, datasets: [{ data: vals, backgroundColor: vals.map((v) => (v === 104 ? css('--warn') : css('--neutral-bar'))), borderRadius: 4, maxBarThickness: 36 }] },
+        options: base({ layout: { padding: { top: 18 } }, plugins: { ...base().plugins, valueLabels: { on: true } },
+          scales: { x: noGrid(), y: { display: false, beginAtZero: true } } }),
+      });
+      charts.salary = new Chart(cSalary, {
+        type: 'bar',
+        data: { labels: ['7 dias após o salário', 'Demais dias'], datasets: [{ data: [98, 41], backgroundColor: [css('--warn'), css('--neutral-bar')], borderRadius: 4, barThickness: 22 }] },
+        options: base({ indexAxis: 'y', layout: { padding: { right: 70 } },
+          plugins: { ...base().plugins, valueLabels: { on: true, fmt: (v) => brl(v) + '/dia' } },
+          scales: { x: { display: false, beginAtZero: true }, y: noGrid() } }),
+      });
+    },
+
+    planejar() {
+      const names = ['Moradia', 'Alimentação', 'Transporte', 'Lazer', 'Contas', 'Saúde'];
+      const typical = [1500, 815, 345, 140, 268, 95];
+      const sugg = [1500, 850, 360, 160, 280, 110];
+      const cur = [null, 1000, 400, 350, null, null];
+      charts.suggest = new Chart(cSuggest, {
+        type: 'bar',
+        data: { labels: names, datasets: [
+          { label: 'Gasto típico', data: typical, backgroundColor: css('--neutral-bar'), borderRadius: 3, barThickness: 10 },
+          { label: 'Sugerido', data: sugg, backgroundColor: css('--primary'), borderRadius: 3, barThickness: 10 },
+          { label: 'Limite atual', data: cur, backgroundColor: css('--text'), borderRadius: 3, barThickness: 10 },
+        ] },
+        options: base({ indexAxis: 'y',
+          plugins: { ...base().plugins, tooltip: { ...base().plugins.tooltip, displayColors: true, callbacks: { label: (c) => `${c.dataset.label}: ${brl(c.raw)}` } } },
+          scales: { x: { ...yGrid(), ticks: { callback: (v) => brl(v), maxTicksLimit: 5 } }, y: noGrid() } }),
+      });
+    },
+  };
+
+  function build(tab) {
+    if (built.has(tab)) return;
+    built.add(tab);
+    builders[tab]();
+  }
+
+  function showTab(tab) {
+    document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', t.dataset.tab === tab));
+    document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'panel-' + tab));
+    build(tab);
+  }
+
+  document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => showTab(t.dataset.tab)));
+  document.querySelectorAll('[data-goto]').forEach((s) => s.addEventListener('click', () => {
+    showTab(s.dataset.goto);
+    document.querySelector('.tabs').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
+
+  document.getElementById('themeBtn').addEventListener('click', () => {
+    const root = document.documentElement;
+    root.dataset.theme = root.dataset.theme === 'dark' ? '' : 'dark';
+    Object.values(charts).forEach((c) => c.destroy());
+    built.clear();
+    const active = document.querySelector('.tab[aria-selected="true"]').dataset.tab;
+    build(active);
+  });
+
+  // Barras crescem quando a aba aparece
+  function growBars(root) {
+    root.querySelectorAll('.progress > span, .budget-bar .spent, .budget-bar .proj, .split span').forEach((el) => {
+      el.classList.remove('grow'); void el.offsetWidth; el.classList.add('grow');
+    });
+  }
+  document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => growBars(document.getElementById('panel-' + t.dataset.tab))));
+  growBars(document.getElementById('panel-mes'));
+
+  // Anel do índice enche junto com o número
+  requestAnimationFrame(() => { const arc = document.querySelector('.ring .arc'); arc.style.strokeDashoffset = arc.dataset.offset; });
+
+  // Números do topo contam até o valor
+  document.querySelectorAll('.stat-value').forEach((elv) => {
+    const txt = elv.textContent; const m = txt.match(/[\d.]+/); if (!m) return;
+    const end = Number(m[0].replace(/\./g, '')); const t0 = performance.now();
+    const tick = (t) => { const k = Math.min(1, (t - t0) / 900); const e = 1 - Math.pow(1 - k, 3);
+      elv.textContent = txt.replace(m[0], Math.round(end * e).toLocaleString('pt-BR')); if (k < 1) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  });
+
+  // Contador animado do índice
+  const el = document.querySelector('[data-count]');
+  const target = +el.dataset.count; let n = 0;
+  const step = () => { n = Math.min(target, n + 3); el.textContent = n; if (n < target) requestAnimationFrame(step); };
+  el.textContent = 0; requestAnimationFrame(step);
+
+  build('mes');
+</script>
+</body>
+</html>

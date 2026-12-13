@@ -1,96 +1,126 @@
 <div class="goals app-page">
-  <div class="goals__header">
-    <h2>Metas e investimentos</h2>
-    <p>
-      O que você guarda aqui sai do saldo disponível e volta quando você resgata ou exclui o item.
-    </p>
+  <header class="header">
+    <div>
+      <h1>Metas</h1>
+      <p>O que você guarda sai do saldo disponível e volta quando você resgata ou exclui.</p>
+    </div>
+    <button type="button" class="btn btn-primary" (click)="create()">
+      <mat-icon>add</mat-icon>
+      {{ tab() === 'metas' ? 'Nova meta' : 'Novo investimento' }}
+    </button>
+  </header>
+
+  <!-- Resumo em números -->
+  <section class="summary">
+    <div class="stat">
+      <div class="stat-label">Total guardado</div>
+      <div class="stat-value num" [appCountUp]="store.totalSaved()" countFormat="brl">{{ brl(store.totalSaved()) }}</div>
+      <div class="stat-foot">{{ goals().length }} {{ goals().length === 1 ? 'meta' : 'metas' }} e {{ investments().length }} {{ investments().length === 1 ? 'investimento' : 'investimentos' }}</div>
+    </div>
+
+    <div class="stat stat-ring">
+      @if (progress().count > 0) {
+        <div class="ring">
+          <svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true">
+            <circle cx="42" cy="42" r="36" fill="none" stroke="#f0f0f3" stroke-width="8" />
+            <circle
+              class="arc"
+              cx="42" cy="42" r="36" fill="none" stroke="#0071e3" stroke-width="8" stroke-linecap="round"
+              [attr.stroke-dasharray]="ringLength"
+              [attr.stroke-dashoffset]="ringOffset()"
+            />
+          </svg>
+          <div class="ring-value num" [appCountUp]="progress().pct" countSuffix="%">{{ progress().pct }}%</div>
+        </div>
+        <div>
+          <div class="stat-label">Progresso geral das metas</div>
+          <div class="stat-foot">{{ brl(progress().saved) }} de {{ brl(progress().target) }}</div>
+        </div>
+      } @else {
+        <div>
+          <div class="stat-label">Progresso geral das metas</div>
+          <div class="stat-value num">—</div>
+          <div class="stat-foot">Crie uma meta com valor alvo</div>
+        </div>
+      }
+    </div>
+
+    <div class="stat">
+      <div class="stat-label">Quanto guardar por mês</div>
+      @if (monthlyCount() > 0) {
+        <div class="stat-value num" [appCountUp]="monthly()" countFormat="brl">{{ brl(monthly()) }}</div>
+        <div class="stat-foot">Para cumprir {{ monthlyCount() === 1 ? 'o prazo de 1 meta' : 'os prazos de ' + monthlyCount() + ' metas' }}</div>
+      } @else {
+        <div class="stat-value num">—</div>
+        <div class="stat-foot">Defina um prazo nas metas para ver</div>
+      }
+    </div>
+  </section>
+
+  <div class="tabs" role="tablist" aria-label="Metas e investimentos">
+    <button type="button" role="tab" class="tab" [attr.aria-selected]="tab() === 'metas'" (click)="select('metas')">
+      Metas ({{ goals().length }})
+    </button>
+    <button type="button" role="tab" class="tab" [attr.aria-selected]="tab() === 'investimentos'" (click)="select('investimentos')">
+      Investimentos ({{ investments().length }})
+    </button>
   </div>
 
-  <div class="goals__ribbon">
-    <mat-card class="goals__summary-card">
-      <p class="goals__label">Saldo disponível</p>
-      <p class="goals__value">{{ store.balance() | currency: 'BRL' }}</p>
-    </mat-card>
-    <mat-card class="goals__summary-card">
-      <p class="goals__label">Total guardado</p>
-      <p class="goals__value">{{ store.totalSaved() | currency: 'BRL' }}</p>
-    </mat-card>
-  </div>
-
-  <mat-card class="goals__form-card">
-    <h3>Novo item</h3>
-    <form [formGroup]="form" (ngSubmit)="create()" class="goals__form">
-      <mat-form-field appearance="outline" class="app-form-field">
-        <mat-label>Nome</mat-label>
-        <input matInput formControlName="name" maxlength="80" placeholder="Ex.: Viagem, Reserva, Tesouro Selic" />
-      </mat-form-field>
-
-      <mat-form-field appearance="outline" class="app-form-field">
-        <mat-label>Tipo</mat-label>
-        <mat-select formControlName="type">
-          <mat-option value="GOAL">Meta (cofrinho)</mat-option>
-          <mat-option value="INVESTMENT">Investimento</mat-option>
-        </mat-select>
-      </mat-form-field>
-
-      <mat-form-field appearance="outline" class="app-form-field">
-        <mat-label>Valor alvo (R$) — opcional</mat-label>
-        <input matInput type="number" step="0.01" formControlName="targetValue" />
-      </mat-form-field>
-
-      <button mat-flat-button color="primary" type="submit" class="goals__submit">
-        <mat-icon>add</mat-icon>
-        Criar
-      </button>
-    </form>
-  </mat-card>
-
-  @if (store.goals().length === 0) {
-    <p class="app-empty-state">Nenhuma meta ou investimento ainda. Crie o primeiro acima.</p>
-  }
-
-  @for (section of [{ title: 'Metas', items: goals() }, { title: 'Investimentos', items: investments() }]; track section.title) {
-    @if (section.items.length > 0) {
-      <h3 class="goals__section-title">{{ section.title }}</h3>
-      <div class="goals__grid">
-        @for (goal of section.items; track goal.id) {
-          <mat-card class="goals__card">
-            <div class="goals__card-header">
-              <div>
-                <strong>{{ goal.name }}</strong>
-                <span class="goals__tag">{{ typeLabel[goal.type] }}</span>
-              </div>
-              <button mat-icon-button color="warn" (click)="remove(goal)" aria-label="Excluir" title="Excluir">
-                <mat-icon>delete</mat-icon>
-              </button>
+  @if (cards().length === 0) {
+    <div class="empty">
+      <mat-icon>{{ tab() === 'metas' ? 'savings' : 'trending_up' }}</mat-icon>
+      <p>
+        {{ tab() === 'metas' ? 'Você ainda não tem metas.' : 'Você ainda não tem investimentos.' }}
+        {{ tab() === 'metas' ? 'Crie a primeira para acompanhar quanto falta.' : 'Cadastre onde seu dinheiro está rendendo.' }}
+      </p>
+      <button type="button" class="btn btn-primary" (click)="create()">{{ tab() === 'metas' ? 'Criar meta' : 'Criar investimento' }}</button>
+    </div>
+  } @else {
+    <div class="grid">
+      @for (c of cards(); track c.goal.id) {
+        <article class="card" [style.--c]="c.color">
+          <div class="card-top">
+            <span class="bubble" [style.background]="c.bubbleBg" [style.color]="c.color"><mat-icon>{{ c.icon }}</mat-icon></span>
+            <div class="card-title">
+              <strong>{{ c.goal.name }}</strong>
+              <span [class]="'pill pill-' + c.status.tone">{{ c.status.label }}</span>
             </div>
+            <button type="button" class="more" [matMenuTriggerFor]="menu" aria-label="Mais ações">
+              <mat-icon>more_horiz</mat-icon>
+            </button>
+            <mat-menu #menu="matMenu" xPosition="before">
+              <button mat-menu-item (click)="edit(c.goal)"><mat-icon>edit</mat-icon><span>Editar</span></button>
+              <button mat-menu-item (click)="remove(c.goal)"><mat-icon>delete</mat-icon><span>Excluir</span></button>
+            </mat-menu>
+          </div>
 
-            <p class="goals__saved">{{ goal.savedValue | currency: 'BRL' }}</p>
-
-            @if (goal.targetValue) {
-              <mat-progress-bar mode="determinate" [value]="progress(goal)" />
-              <p class="goals__target">
-                {{ progress(goal) }}% de {{ goal.targetValue | currency: 'BRL' }}
-              </p>
-            } @else {
-              <p class="goals__target">Sem valor alvo</p>
+          <div class="saved">
+            <span class="saved-value num">{{ brl2(c.goal.savedValue) }}</span>
+            @if (c.goal.targetValue) {
+              <span class="saved-of num">de {{ brl2(c.goal.targetValue) }}</span>
             }
+          </div>
 
-            <div class="goals__actions">
-              <mat-form-field appearance="outline" class="goals__amount">
-                <mat-label>Valor (R$)</mat-label>
-                <input matInput #amountInput type="number" step="0.01" min="0" (input)="setAmount(goal, $event)" />
-              </mat-form-field>
-              <button mat-flat-button color="primary" [disabled]="validAmount(goal) === null" (click)="deposit(goal, amountInput)">
-                Guardar
-              </button>
-              <button mat-stroked-button [disabled]="validAmount(goal) === null" (click)="withdraw(goal, amountInput)">
-                Resgatar
-              </button>
+          @if (c.goal.targetValue) {
+            <div class="progress" role="progressbar" [attr.aria-valuenow]="c.pct" aria-valuemin="0" aria-valuemax="100">
+              <span [style.width.%]="c.pct"></span>
             </div>
-          </mat-card>
-        }
-      </div>
-    }
+          }
+          <p class="line">{{ c.line }}</p>
+
+          <div class="actions">
+            @for (q of quick; track q) {
+              <button type="button" class="chip" (click)="move(c.goal, 'deposit', q)">+{{ q }}</button>
+            }
+            <button type="button" class="chip" (click)="move(c.goal, 'deposit', null)">Outro valor</button>
+            <button type="button" class="chip chip-ghost" [disabled]="+c.goal.savedValue <= 0" (click)="move(c.goal, 'withdraw', null)">Resgatar</button>
+          </div>
+
+          <button type="button" class="history" (click)="details(c)">
+            Ver histórico <mat-icon>chevron_right</mat-icon>
+          </button>
+        </article>
+      }
+    </div>
   }
 </div>

@@ -17,10 +17,17 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.tcc.monolito.dto.GoalResponseDto;
+import com.tcc.monolito.dto.GoalUpdateDto;
+import com.tcc.monolito.entity.GoalMovement;
+import com.tcc.monolito.enums.GoalMovementType;
+import org.mockito.ArgumentCaptor;
+import static org.mockito.Mockito.verify;
+import java.time.LocalDate;
 import com.tcc.monolito.entity.Goal;
 import com.tcc.monolito.entity.User;
 import com.tcc.monolito.enums.GoalType;
 import com.tcc.monolito.enums.TransactionType;
+import com.tcc.monolito.repository.GoalMovementRepository;
 import com.tcc.monolito.repository.GoalRepository;
 import com.tcc.monolito.repository.TransactionRepository;
 
@@ -32,6 +39,9 @@ class GoalServiceTest {
 
     @Mock
     private TransactionRepository transactionRepository;
+
+    @Mock
+    private GoalMovementRepository movementRepository;
 
     @InjectMocks
     private GoalService goalService;
@@ -96,5 +106,34 @@ class GoalServiceTest {
         assertThatThrownBy(() -> goalService.deposit(5L, BigDecimal.TEN, user))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining("não pertence");
+    }
+
+    @Test
+    void deposit_deveRegistrarMovimentacao() {
+        saldo("1000", "300", "100");
+        when(goalRepository.save(any(Goal.class))).thenAnswer(i -> i.getArgument(0));
+
+        goalService.deposit(5L, new BigDecimal("50"), user);
+
+        ArgumentCaptor<GoalMovement> captor = ArgumentCaptor.forClass(GoalMovement.class);
+        verify(movementRepository).save(captor.capture());
+        assertThat(captor.getValue().getType()).isEqualTo(GoalMovementType.DEPOSIT);
+        assertThat(captor.getValue().getAmount()).isEqualByComparingTo("50");
+    }
+
+    @Test
+    void update_deveAlterarNomeAlvoPrazoIconeECor_semMudarOTipo() {
+        when(goalRepository.save(any(Goal.class))).thenAnswer(i -> i.getArgument(0));
+        LocalDate prazo = LocalDate.now().plusMonths(6);
+
+        GoalResponseDto result = goalService.update(5L,
+            new GoalUpdateDto(" Casa ", new BigDecimal("2000"), prazo, "home", "#248a3d"), user);
+
+        assertThat(result.name()).isEqualTo("Casa");
+        assertThat(result.targetValue()).isEqualByComparingTo("2000");
+        assertThat(result.deadline()).isEqualTo(prazo);
+        assertThat(result.icon()).isEqualTo("home");
+        assertThat(result.color()).isEqualTo("#248a3d");
+        assertThat(result.type()).isEqualTo(GoalType.GOAL);
     }
 }

@@ -283,7 +283,7 @@
                 </div>
               }
             </div>
-            <div class="card-foot"><span>% = chance de atingir em {{ goalSim().horizon }} meses</span></div>
+            <div class="card-foot"><span>% = chance de atingir no prazo de cada meta (sem prazo: em {{ goalSim().horizon }} meses)</span></div>
           } @else {
             <div class="card-answer">Crie metas com valor alvo para ver as chances</div>
             <p class="empty">{{ goalSim().reason }}</p>

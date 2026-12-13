@@ -1,0 +1,58 @@
+<div class="dlg">
+  <header class="dlg-head">
+    <span class="bubble" [style.background]="bubbleBg" [style.color]="color"><mat-icon>{{ icon }}</mat-icon></span>
+    <div class="grow">
+      <h2>{{ goal.name }}</h2>
+      <p>{{ line }}</p>
+    </div>
+    <span [class]="'pill pill-' + status.tone">{{ status.label }}</span>
+  </header>
+
+  <section class="stats">
+    <div>
+      <span class="k">Guardado</span>
+      <strong class="num">{{ brl2(goal.savedValue) }}</strong>
+    </div>
+    @if (goal.targetValue) {
+      <div>
+        <span class="k">{{ done ? 'Alvo' : 'Falta' }}</span>
+        <strong class="num">{{ brl2(done ? goal.targetValue : missing) }}</strong>
+      </div>
+      <div>
+        <span class="k">Progresso</span>
+        <strong class="num">{{ pct }}%</strong>
+      </div>
+    }
+    @if (deadlineText) {
+      <div>
+        <span class="k">Prazo</span>
+        <strong>{{ deadlineText }}</strong>
+      </div>
+    }
+  </section>
+
+  <h3>Histórico de depósitos</h3>
+  @if (loading()) {
+    <p class="muted">Carregando…</p>
+  } @else if (failed()) {
+    <p class="muted">Não foi possível carregar o histórico agora.</p>
+  } @else if (movements().length === 0) {
+    <p class="muted">Ainda não há depósitos. Use os botões do cartão para guardar o primeiro valor.</p>
+  } @else {
+    <div class="chart"><app-chart type="bar" [data]="chartData()" [options]="chartOptions" /></div>
+
+    <ul class="list">
+      @for (m of latestFirst(); track m.id) {
+        <li>
+          <span class="what">{{ label[m.type] }}</span>
+          <span class="muted when">{{ fmtMovementDate(m.createdAt) }}</span>
+          <span class="num amt" [class.neg]="signed(m) < 0">{{ signed(m) < 0 ? '−' : '+' }}{{ brl2(m.amount) }}</span>
+        </li>
+      }
+    </ul>
+  }
+
+  <footer class="dlg-foot">
+    <button type="button" class="btn" (click)="close()">Fechar</button>
+  </footer>
+</div>

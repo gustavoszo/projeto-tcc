@@ -96,12 +96,24 @@ public class DemoDataSeeder implements ApplicationRunner {
         installments(user, categories, "Moradia", "Geladeira", 2400, day(1, 13), 10);
 
         // --- Metas e investimentos (aportes saem do saldo) ---
-        GoalResponseDto reserva = goalService.create(new GoalRequestDto("Reserva de emergência", GoalType.GOAL, bd(10000)), user);
-        GoalResponseDto viagem = goalService.create(new GoalRequestDto("Viagem de fim de ano", GoalType.GOAL, bd(4000)), user);
-        GoalResponseDto selic = goalService.create(new GoalRequestDto("Tesouro Selic", GoalType.INVESTMENT, null), user);
-        goalService.deposit(reserva.id(), bd(2500), user);
-        goalService.deposit(viagem.id(), bd(1200), user);
-        goalService.deposit(selic.id(), bd(3000), user);
+        LocalDate hoje0 = LocalDate.now();
+        GoalResponseDto reserva = goalService.create(new GoalRequestDto("Reserva de emergência", GoalType.GOAL, bd(10000),
+            hoje0.plusMonths(14).with(java.time.temporal.TemporalAdjusters.lastDayOfMonth()), "shield", "#0071e3"), user);
+        GoalResponseDto viagem = goalService.create(new GoalRequestDto("Viagem de fim de ano", GoalType.GOAL, bd(4000),
+            hoje0.plusMonths(7).with(java.time.temporal.TemporalAdjusters.lastDayOfMonth()), "flight", "#c25e00"), user);
+        GoalResponseDto selic = goalService.create(new GoalRequestDto("Tesouro Selic", GoalType.INVESTMENT, null,
+            null, "trending_up", "#248a3d"), user);
+        // Aportes ao longo dos últimos meses (o total é o mesmo de antes: 2.500 / 1.200 / 3.000).
+        aporte(reserva, user, 4, 500);
+        aporte(reserva, user, 3, 500);
+        aporte(reserva, user, 2, 700);
+        aporte(reserva, user, 0, 800);
+        aporte(viagem, user, 3, 300);
+        aporte(viagem, user, 1, 400);
+        aporte(viagem, user, 0, 500);
+        aporte(selic, user, 4, 1000);
+        aporte(selic, user, 2, 1000);
+        aporte(selic, user, 1, 1000);
 
         // --- Orçamentos do mês atual ---
         LocalDate hoje = LocalDate.now();
@@ -113,6 +125,10 @@ public class DemoDataSeeder implements ApplicationRunner {
     }
 
     // ---------- auxiliares ----------
+
+    private void aporte(GoalResponseDto goal, User user, int monthsAgo, double value) {
+        goalService.deposit(goal.id(), bd(value), user, LocalDate.now().minusMonths(monthsAgo).atTime(10, 0));
+    }
 
     private void tx(User user, List<Category> cats, String category, String description, double value,
                     LocalDate date, PaymentMethod method) {

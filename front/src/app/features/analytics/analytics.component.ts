@@ -616,7 +616,7 @@ export class AnalyticsComponent implements OnInit, AfterViewInit {
       const pct = Math.round(x.pWithin * 100);
       return {
         name: x.name,
-        detail: `${brl(x.saved)} de ${brl(x.target)}, em cerca de ${monthsLabel(x.p50Months)}`,
+        detail: `${brl(x.saved)} de ${brl(x.target)}, em cerca de ${monthsLabel(x.p50Months)}${x.hasDeadline ? ` (prazo: ${monthsLabel(x.horizonMonths)})` : ''}`,
         progress: x.target > 0 ? Math.min(100, (x.saved / x.target) * 100) : 0,
         pct,
         tone: chanceTone(pct),

@@ -3,7 +3,7 @@ import { forkJoin } from 'rxjs';
 import { Category, CategoryRequest } from '../models/category.model';
 import { Transaction, TransactionRequest } from '../models/transaction.model';
 import { Budget, BudgetRequest } from '../models/budget.model';
-import { Goal, GoalRequest } from '../models/goal.model';
+import { Goal, GoalRequest, GoalUpdate } from '../models/goal.model';
 import { RecurringTransaction } from '../models/recurring.model';
 import { CategoryService } from './category.service';
 import { TransactionService } from './transaction.service';
@@ -187,6 +187,13 @@ export class FinanceStoreService {
 
   createGoal(dto: GoalRequest, onSuccess: () => void): void {
     this.goalService.create(dto).subscribe(() => {
+      this.refreshGoals();
+      onSuccess();
+    });
+  }
+
+  updateGoal(id: number, dto: GoalUpdate, onSuccess: () => void): void {
+    this.goalService.update(id, dto).subscribe(() => {
       this.refreshGoals();
       onSuccess();
     });
