@@ -21,4 +21,6 @@ export interface InsightsResponse {
   tentativas: number;
   geradoEm: string;
   analise: AnalysisResult;
+  /** Contexto usado na análise (a API já devolve; usado aqui só o que importa). */
+  contexto?: { receitasDoMes: number; despesasDoMes: number; comprometimentoPercentual: number | null };
 }

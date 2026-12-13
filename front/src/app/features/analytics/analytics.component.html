@@ -1,166 +1,473 @@
 <div class="analytics app-page">
-  <div class="analytics__header">
-    <h2>Análises</h2>
-    <p>Uma visão geral das suas finanças com base nas transações registradas.</p>
-  </div>
+  <header class="header">
+    <div>
+      <h1>Análises</h1>
+      <p>{{ updatedLabel }}</p>
+    </div>
+    <div class="month-label">{{ monthTitle }}</div>
+  </header>
 
-  <mat-card class="analytics__chart-card" style="margin-bottom:16px">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
-      <h3 style="margin:0">Análise do mês</h3>
+  <!-- Resumo em números -->
+  <section class="summary">
+    <button type="button" class="stat stat-health" (click)="goto('planejar')">
+      @if (health().ready) {
+        <div class="ring">
+          <svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true">
+            <circle cx="42" cy="42" r="36" fill="none" stroke="#f0f0f3" stroke-width="8" />
+            <circle
+              class="arc"
+              cx="42" cy="42" r="36" fill="none" stroke-width="8" stroke-linecap="round"
+              [attr.stroke]="toneColor[healthTone().tone]"
+              [attr.stroke-dasharray]="ringLength"
+              [attr.stroke-dashoffset]="ringOffset()"
+            />
+          </svg>
+          <div class="ring-value num" [appCountUp]="healthScore()">{{ healthScore() }}</div>
+        </div>
+        <div>
+          <div class="stat-label">Saúde financeira</div>
+          <div class="stat-pill"><span [class]="'pill pill-' + healthTone().tone">{{ healthTone().label }}</span></div>
+          @if (healthFoot()) {
+            <div class="stat-foot">{{ healthFoot() }}</div>
+          }
+        </div>
+      } @else {
+        <div>
+          <div class="stat-label">Saúde financeira</div>
+          <div class="stat-foot">{{ health().reason }}</div>
+        </div>
+      }
+    </button>
+
+    <button type="button" class="stat" (click)="goto('futuro')">
+      <div class="stat-label">Saldo previsto em 30 dias</div>
+      @if (balance30(); as b) {
+        <div class="stat-value num" [class.neg]="b < 0" [appCountUp]="b" countFormat="brl">{{ brl(b) }}</div>
+        <div class="stat-foot">Hoje: {{ brl(store.balance()) }}</div>
+      } @else {
+        <div class="stat-value num">—</div>
+        <div class="stat-foot">Sem histórico suficiente</div>
+      }
+    </button>
+
+    <button type="button" class="stat" (click)="goto('mes')">
+      <div class="stat-label">Orçamentos em risco</div>
+      <div class="stat-value num" [class.warn]="paceSummary().atRisk > 0">
+        {{ paceSummary().atRisk }} de {{ paceSummary().total }}
+      </div>
+      <div class="stat-foot">{{ paceSummaryFoot() }}</div>
+    </button>
+
+    <button type="button" class="stat" (click)="goto('mes')">
+      <div class="stat-label">Gastos fora do padrão</div>
+      <div class="stat-value num" [class.bad]="anomaly().anomalies.length > 0" [appCountUp]="anomaly().anomalies.length">
+        {{ anomaly().anomalies.length }}
+      </div>
+      <div class="stat-foot">Nos últimos 45 dias</div>
+    </button>
+  </section>
+
+  <!-- Resumo do mês (assistente de IA) -->
+  <section class="ai" aria-live="polite">
+    <div class="ai-top">
+      <div class="ai-head">✦ Resumo do mês</div>
       @if (insights(); as r) {
-        <span
-          style="padding:4px 12px;border-radius:999px;font-weight:600;color:#fff"
-          [style.background]="riskColor[r.analise.risco]"
-        >{{ riskLabel[r.analise.risco] }}</span>
+        <span [class]="'pill pill-' + riskTone[r.analise.risco]" [title]="riskTitle()">
+          {{ r.analise.risco === 'BAIXO' ? '✓ ' : '' }}{{ riskText[r.analise.risco] }}
+        </span>
       }
     </div>
     @if (insightsLoading()) {
-      <p class="app-empty-state">Analisando seus lançamentos...</p>
+      <div class="skeleton" aria-label="Gerando o resumo">
+        <span></span><span></span><span class="short"></span>
+      </div>
     } @else if (insightsError()) {
-      <p class="app-empty-state">Não foi possível gerar a análise agora.</p>
+      <p>Não foi possível gerar o resumo agora.</p>
+      <button type="button" class="btn" (click)="loadInsights()">Tentar de novo</button>
     } @else {
       @if (insights(); as r) {
       <p>{{ r.analise.justificativa }}</p>
-      @if (r.analise.anomalias.length > 0) {
-        <strong>Gastos fora do padrão</strong>
-        <ul>
-          @for (a of r.analise.anomalias; track a.lancamentoId) {
-            <li>{{ a.categoria }}: {{ a.valor | currency: 'BRL' }} ({{ a.motivo }})</li>
-          }
-        </ul>
-      }
       @if (r.analise.recomendacoes.length > 0) {
-        <strong>Recomendações</strong>
-        <ul>
+        <ul class="ai-list">
           @for (rec of r.analise.recomendacoes; track $index) {
             <li>{{ rec }}</li>
           }
         </ul>
       }
-      <small style="color:#86868b">
-        {{ r.origem === 'IA' ? 'Gerado pelo assistente de IA.' : 'Assistente indisponível: análise feita por regras automáticas.' }}
+      <small>
+        {{ r.origem === 'IA' ? 'Gerado pelo assistente de IA a partir dos números da tela.' : 'Resumo automático: o assistente de IA está indisponível, então o texto veio de regras.' }}
         Caráter orientativo.
       </small>
       }
     }
-  </mat-card>
+  </section>
 
-  @for (item of overBudgetItems(); track item.id) {
-    <mat-card class="analytics__alert">
-      <mat-icon>warning</mat-icon>
-      <div>
-        <strong>Orçamento estourado: {{ item.categoryName }}</strong>
-        <p>
-          Você gastou {{ item.currentSpent | currency: 'BRL' }} de um limite de
-          {{ item.limitValue | currency: 'BRL' }} neste mês.
-        </p>
-      </div>
-    </mat-card>
+  <!-- Alertas -->
+  <h2 class="section-title">
+    Precisa da sua atenção
+    @if (alerts().length > 0) {
+      <span class="count">{{ alerts().length }}</span>
+    }
+  </h2>
+  @if (alerts().length === 0) {
+    <p class="calm">Nada exige sua atenção agora.</p>
+  } @else {
+    <section class="alerts">
+      @for (a of alerts(); track a.key) {
+        <div [class]="'alert ' + a.tone">
+          <div>
+            <div class="alert-kind">{{ a.kind }}</div>
+            <div class="alert-title">{{ a.title }}</div>
+            <div class="alert-text">{{ a.text }}</div>
+          </div>
+          <button type="button" class="btn" (click)="openAlert(a)">{{ a.actionLabel }}</button>
+        </div>
+      }
+    </section>
   }
 
-  <div class="analytics__charts">
-    <mat-card class="analytics__chart-card">
-      <h3>Receitas x Despesas</h3>
-      <div class="analytics__chart-wrapper">
-        <app-chart type="bar" [data]="overviewChartData()" [options]="overviewChartOptions" />
-      </div>
-    </mat-card>
-
-    <mat-card class="analytics__chart-card">
-      <h3>Despesas por categoria</h3>
-      @if (store.expensesByCategory().length === 0) {
-        <p class="app-empty-state">Ainda não há despesas registradas.</p>
-      } @else {
-        <div class="analytics__chart-wrapper">
-          <app-chart type="doughnut" [data]="expensesChartData()" [options]="expensesChartOptions" />
-        </div>
-      }
-    </mat-card>
-  </div>
-
-  <div class="analytics__charts" style="margin-top:16px">
-    <mat-card class="analytics__chart-card">
-      <h3>Evolução mensal</h3>
-      <div class="analytics__chart-wrapper">
-        <app-chart type="bar" [data]="monthlyChartData()" [options]="monthlyChartOptions" />
-      </div>
-    </mat-card>
-
-    <mat-card class="analytics__chart-card">
-      <h3>Despesas por meio de pagamento</h3>
-      @if (!hasPaymentData()) {
-        <p class="app-empty-state">Ainda não há despesas registradas.</p>
-      } @else {
-        <div class="analytics__chart-wrapper">
-          <app-chart type="doughnut" [data]="paymentChartData()" [options]="expensesChartOptions" />
-        </div>
-      }
-    </mat-card>
-
-    <mat-card class="analytics__chart-card">
-      <h3>Compromissos dos próximos meses</h3>
-      @if (!hasCommitments()) {
-        <p class="app-empty-state">Sem parcelas ou recorrências a vencer.</p>
-      } @else {
-        <div class="analytics__chart-wrapper">
-          <app-chart type="bar" [data]="commitmentsChartData()" [options]="commitmentsChartOptions" />
-        </div>
-      }
-    </mat-card>
-
-    <mat-card class="analytics__chart-card">
-      <h3>Despesas fixas x variáveis (mês atual)</h3>
-      @if (!hasFixedVariable()) {
-        <p class="app-empty-state">Sem despesas neste mês.</p>
-      } @else {
-        <div class="analytics__chart-wrapper">
-          <app-chart type="doughnut" [data]="fixedVariableChartData()" [options]="expensesChartOptions" />
-        </div>
-      }
-    </mat-card>
-
-    <mat-card class="analytics__chart-card">
-      <h3>Onde está o seu dinheiro</h3>
-      @if (!hasAllocation()) {
-        <p class="app-empty-state">Sem saldo ou valores guardados.</p>
-      } @else {
-        <div class="analytics__chart-wrapper">
-          <app-chart type="doughnut" [data]="allocationChartData()" [options]="expensesChartOptions" />
-        </div>
-      }
-    </mat-card>
-
-    <mat-card class="analytics__chart-card">
-      <h3>Progresso das metas</h3>
-      @if (!hasGoalsWithTarget()) {
-        <p class="app-empty-state">Crie uma meta com valor alvo na aba Metas.</p>
-      } @else {
-        <div class="analytics__chart-wrapper">
-          <app-chart type="bar" [data]="goalsChartData()" [options]="goalsChartOptions" />
-        </div>
-      }
-    </mat-card>
-  </div>
-
-  <mat-card class="analytics__budgets-card" style="margin-top:16px">
-    <h3>Orçamentos do mês</h3>
-    @if (store.budgets().length === 0) {
-      <p class="app-empty-state">Nenhum orçamento definido para este mês.</p>
+  <!-- Abas -->
+  <nav class="tabs" role="tablist" #tabsNav>
+    @for (t of tabs; track t.key) {
+      <button type="button" class="tab" role="tab" [attr.aria-selected]="tab() === t.key" (click)="setTab(t.key)">{{ t.label }}</button>
     }
-    <div class="analytics__budget-list">
-      @for (budget of store.budgets(); track budget.id) {
-        <div class="analytics__budget-item">
-          <div class="analytics__budget-item-header">
-            <span>{{ budget.categoryName }}</span>
-            <span>{{ budget.currentSpent | currency: 'BRL' }} / {{ budget.limitValue | currency: 'BRL' }}</span>
+  </nav>
+
+  <!-- ESTE MÊS -->
+  @if (tab() === 'mes') {
+    <section class="panel">
+      <div class="grid">
+        <article class="card span-7">
+          <div class="card-head">
+            <p class="card-q">Por que gastei mais que no mês passado?</p>
+            <button type="button" class="info-btn" aria-label="Como é calculado" data-tip="Compara este mês, até hoje, com o mês anterior até o mesmo dia. Vermelho: categoria que aumentou. Verde: categoria que diminuiu.">i</button>
           </div>
-          <mat-progress-bar
-            mode="determinate"
-            [value]="budgetProgress(budget.currentSpent, budget.limitValue)"
-            [color]="budgetProgress(budget.currentSpent, budget.limitValue) >= 100 ? 'warn' : 'primary'"
-          />
-        </div>
-      }
-    </div>
-  </mat-card>
+          @if (variance().ready) {
+            <div class="card-answer">{{ varianceText() }}</div>
+            <div class="chart"><app-chart type="bar" [data]="varianceChartData()" [options]="varianceChartOptions()" /></div>
+            @if (varianceFoot()) {
+              <div class="card-foot"><span>{{ varianceFoot() }}</span></div>
+            }
+          } @else {
+            <p class="empty">{{ variance().reason }}</p>
+          }
+        </article>
+
+        <article class="card span-5">
+          <div class="card-head">
+            <p class="card-q">Vou fechar o mês dentro dos orçamentos?</p>
+            <button type="button" class="info-btn" aria-label="Como é calculado" data-tip="A parte sólida é o que já foi gasto; a parte clara é a projeção até o fim do mês, baseada em como você costuma gastar ao longo dele. A linha preta é o limite.">i</button>
+          </div>
+          <div class="card-answer">{{ paceText() }}</div>
+          @for (b of paceRows(); track b.id) {
+            <div class="budget">
+              <div class="budget-top">
+                <strong>{{ b.name }}</strong>
+                <span [class]="'pill pill-' + b.tone">{{ b.label }}</span>
+              </div>
+              <div class="budget-bar">
+                <div class="proj grow" [style.width.%]="b.proj" [style.background]="toneColor[b.tone]"></div>
+                <div class="spent grow" [style.width.%]="b.spent" [style.background]="toneColor[b.tone]"></div>
+                <div class="limit" [style.left.%]="b.limit"></div>
+              </div>
+              <div class="budget-sub num">{{ b.detail }}</div>
+            </div>
+          } @empty {
+            <p class="empty">Defina orçamentos para este mês no Ledger.</p>
+          }
+          @if (paceLinear()) {
+            <div class="card-foot"><span>Com pouco histórico, a projeção assume gasto uniforme ao longo do mês.</span></div>
+          }
+        </article>
+
+        <article class="card span-7">
+          <div class="card-head">
+            <p class="card-q">Para onde foi o dinheiro este mês?</p>
+            <button type="button" class="info-btn" aria-label="Como é calculado" data-tip="Despesas já lançadas neste mês, por categoria, da maior para a menor.">i</button>
+          </div>
+          <div class="card-answer">{{ categoryText() }}</div>
+          @if (categoryEntries().length > 0) {
+            <div class="chart"><app-chart type="bar" [data]="categoryChartData()" [options]="categoryChartOptions" /></div>
+          }
+        </article>
+
+        <article class="card span-5">
+          <div class="card-head">
+            <p class="card-q">Quanto do gasto é fixo?</p>
+            <button type="button" class="info-btn" aria-label="Como é calculado" data-tip="Fixas: geradas por recorrência ou parcela. Variáveis: lançadas no dia a dia.">i</button>
+          </div>
+          <div class="card-answer">{{ fixedText() }}</div>
+          @if (fixedSplit().total > 0) {
+            <div class="split">
+              <span class="grow" [style.width.%]="fixedSplit().pct" [style.background]="'#0071e3'"></span>
+              <span class="grow" [style.width.%]="100 - fixedSplit().pct" [style.background]="'#d1d1d6'"></span>
+            </div>
+            <div class="split-legend">
+              <div>
+                <i style="background:#0071e3"></i>
+                <div><strong class="num">{{ brl(fixedSplit().fixed) }}</strong><div class="row-sub">{{ fixedDesc() }}</div></div>
+              </div>
+              <div>
+                <i style="background:#d1d1d6"></i>
+                <div><strong class="num">{{ brl(fixedSplit().variable) }}</strong><div class="row-sub">Variáveis: dia a dia</div></div>
+              </div>
+            </div>
+            <div class="card-foot"><span>Quanto maior a parte fixa, menos margem para imprevistos.</span></div>
+          }
+        </article>
+
+        <article class="card span-12">
+          <div class="card-head">
+            <p class="card-q">Algum gasto fugiu do meu normal?</p>
+            <button type="button" class="info-btn" aria-label="Como é calculado" data-tip="Cada ponto é uma despesa dos últimos 6 meses. Em vermelho, as que estão muito acima do normal da própria categoria (mediana e desvio absoluto mediano).">i</button>
+          </div>
+          <div class="card-answer">{{ anomalyText() }}</div>
+          @if (anomaly().ready) {
+            <div class="chart"><app-chart type="scatter" [data]="anomalyChartData()" [options]="anomalyChartOptions()" /></div>
+          }
+        </article>
+      </div>
+    </section>
+  }
+
+  <!-- FUTURO -->
+  @if (tab() === 'futuro') {
+    <section class="panel">
+      <div class="grid">
+        <article class="card span-12">
+          <div class="card-head">
+            <p class="card-q">Vou ficar no azul nos próximos 3 meses?</p>
+            <button type="button" class="info-btn" aria-label="Como é calculado" data-tip="Soma o que já é certo (parcelas e recorrências) com uma estimativa dos gastos do dia a dia. A faixa mostra onde o saldo deve ficar em 80% dos cenários.">i</button>
+          </div>
+          <div class="card-answer">{{ forecastView().text }}</div>
+          @if (forecast().ready) {
+            <div class="legend">
+              <span><i style="background:#0071e3"></i>Saldo previsto</span>
+              <span><i style="background:rgba(0,113,227,0.2)"></i>Faixa provável (80%)</span>
+            </div>
+            <div class="chart tall"><app-chart type="line" [data]="forecastChartData()" [options]="forecastChartOptions()" /></div>
+          }
+        </article>
+
+        <article class="card span-7">
+          <div class="card-head">
+            <p class="card-q">Quanto já está comprometido nos próximos meses?</p>
+            <button type="button" class="info-btn" aria-label="Como é calculado" data-tip="Parcelas já lançadas e recorrências ativas, mês a mês.">i</button>
+          </div>
+          <div class="card-answer">{{ commitmentText() }}</div>
+          @if (hasCommitments()) {
+            <div class="legend">
+              <span><i style="background:#0071e3"></i>Recorrentes</span>
+              <span><i style="background:#d1d1d6"></i>Parcelas</span>
+            </div>
+            <div class="chart"><app-chart type="bar" [data]="commitmentChartData()" [options]="commitmentChartOptions" /></div>
+          }
+        </article>
+
+        <article class="card span-5">
+          <div class="card-head">
+            <p class="card-q">Vou atingir minhas metas?</p>
+            <button type="button" class="info-btn" aria-label="Como é calculado" data-tip="Simulação de 2.000 cenários sorteando as sobras mensais que você já teve.">i</button>
+          </div>
+          @if (goalSim().ready) {
+            <div class="card-answer">{{ goalsText() }}</div>
+            <div class="rows">
+              @for (g of goalRows(); track g.name) {
+                <div class="row">
+                  <div class="row-main grow-1">
+                    <div class="row-title">{{ g.name }}</div>
+                    <div class="row-sub num">{{ g.detail }}</div>
+                    <div class="progress"><span class="grow" [style.width.%]="g.progress" style="background:#0071e3"></span></div>
+                  </div>
+                  <span [class]="'pill num pill-' + g.tone">{{ g.pct }}%</span>
+                </div>
+              }
+            </div>
+            <div class="card-foot"><span>% = chance de atingir em {{ goalSim().horizon }} meses</span></div>
+          } @else {
+            <div class="card-answer">Crie metas com valor alvo para ver as chances</div>
+            <p class="empty">{{ goalSim().reason }}</p>
+          }
+        </article>
+      </div>
+    </section>
+  }
+
+  <!-- HÁBITOS -->
+  @if (tab() === 'habitos') {
+    <section class="panel">
+      <div class="grid">
+        <article class="card span-7">
+          <div class="card-head">
+            <p class="card-q">Em que dias eu gasto mais?</p>
+            <button type="button" class="info-btn" aria-label="Como é calculado" data-tip="Gasto médio por dia da semana nas despesas do dia a dia. Um teste estatístico (Kruskal-Wallis) separa hábito de acaso.">i</button>
+          </div>
+          <div class="card-answer">{{ weekdayText() }}</div>
+          @if (patterns().ready) {
+            <div class="chart"><app-chart type="bar" [data]="weekdayChartData()" [options]="weekdayChartOptions" /></div>
+            @if (weekdayFootText()) {
+              <div class="card-foot"><span>{{ weekdayFootText() }}</span></div>
+            }
+          }
+        </article>
+
+        <article class="card span-5">
+          <div class="card-head">
+            <p class="card-q">O salário muda meu comportamento?</p>
+            <button type="button" class="info-btn" aria-label="Como é calculado" data-tip="Compara o gasto diário nos 7 dias após a maior receita do mês com os demais dias.">i</button>
+          </div>
+          <div class="card-answer">{{ salaryText() }}</div>
+          @if (patterns().salary) {
+            <div class="chart short"><app-chart type="bar" [data]="salaryChartData()" [options]="salaryChartOptions" /></div>
+            @if (patterns().salary!.ratio >= 1.3) {
+              <div class="card-foot"><span>Dica: separe o valor das metas no dia do pagamento.</span></div>
+            }
+          }
+        </article>
+
+        <article class="card span-12">
+          <div class="card-head">
+            <p class="card-q">Que gastos se repetem todo mês sem estar cadastrados?</p>
+            <button type="button" class="info-btn" aria-label="Como é calculado" data-tip="Despesas com descrição e valor parecidos, a cada 26 a 35 dias, que ainda não são recorrências cadastradas.">i</button>
+          </div>
+          <div class="card-answer">{{ repeatedText() }}</div>
+          @if (repeated().length > 0) {
+            <div class="rows">
+              @for (r of repeated(); track r.name + r.categoryName) {
+                <div class="row">
+                  <div class="row-main">
+                    <div class="row-title">
+                      {{ r.name }}
+                      @if (r.priceChangePct !== null && r.priceChangePct !== 0) {
+                        <span class="pill pill-warn inline">{{ r.priceChangePct > 0 ? 'subiu' : 'caiu' }} {{ absPct(r.priceChangePct) }}%</span>
+                      }
+                    </div>
+                    <div class="row-sub">{{ r.categoryName }}, {{ r.occurrences }} lançamentos, o último em {{ fmtDate(r.lastDate) }}</div>
+                  </div>
+                  <div class="row-end">
+                    <div class="row-value num">{{ brl2(r.monthly) }}/mês<div class="row-sub">{{ brl(r.annual) }}/ano</div></div>
+                    <button type="button" class="btn" (click)="goLedger()">Tornar recorrente</button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </article>
+      </div>
+    </section>
+  }
+
+  <!-- PLANEJAR -->
+  @if (tab() === 'planejar') {
+    <section class="panel">
+      <div class="grid">
+        <article class="card span-5">
+          <div class="card-head">
+            <p class="card-q">Como está minha saúde financeira?</p>
+            <button type="button" class="info-btn" aria-label="Como é calculado" data-tip="Nota de 0 a 100: média ponderada de poupança (30%), reserva (25%), compromissos fixos (20%), orçamentos (15%) e estabilidade (10%). Depois, o risco do mês ajusta a nota: médio tira 5 pontos; alto tira 15 e limita a nota a 59.">i</button>
+          </div>
+          <div class="card-answer">{{ healthText() }}</div>
+          @if (health().ready) {
+            <div class="rows">
+              @for (c of healthRows(); track c.label) {
+                <div class="row">
+                  <div class="row-main grow-1">
+                    <div class="row-title">{{ c.label }}</div>
+                    <div class="row-sub">{{ c.detail }}</div>
+                    <div class="progress"><span class="grow" [style.width.%]="c.score" [style.background]="c.color"></span></div>
+                  </div>
+                  <span class="num row-value">{{ c.score }}</span>
+                </div>
+              }
+            </div>
+            <div class="card-foot">
+              <span>{{ health().riskAdjustment ? health().riskAdjustment!.note : 'Risco do mês baixo: sem ajuste na nota.' }}</span>
+            </div>
+          }
+        </article>
+
+        <article class="card span-7">
+          <div class="card-head">
+            <p class="card-q">Que limite faz sentido para cada categoria?</p>
+            <button type="button" class="info-btn" aria-label="Como é calculado" data-tip="O limite sugerido é um valor que você já cumpriu em 7 de cada 10 meses (percentil 70 do gasto mensal da categoria).">i</button>
+          </div>
+          @if (suggestions().ready) {
+            <div class="card-answer">{{ suggestionText() }}</div>
+            <div class="legend">
+              <span><i style="background:#d1d1d6"></i>Gasto típico</span>
+              <span><i style="background:#0071e3"></i>Sugerido</span>
+              <span><i style="background:#1d1d1f"></i>Limite atual</span>
+            </div>
+            <div class="chart"><app-chart type="bar" [data]="suggestionChartData()" [options]="suggestionChartOptions" /></div>
+            @if (missingBudgets().length > 0) {
+              <div class="card-foot">
+                <span>{{ suggestionFootText() }}</span>
+                <button type="button" class="btn btn-primary" (click)="createAllSuggested()">
+                  Criar {{ missingBudgets().length }} {{ missingBudgets().length === 1 ? 'orçamento sugerido' : 'orçamentos sugeridos' }}
+                </button>
+              </div>
+            }
+          } @else {
+            <div class="card-answer">Ainda sem histórico suficiente</div>
+            <p class="empty">{{ suggestions().reason }}</p>
+          }
+        </article>
+
+        <article class="card span-5">
+          <div class="card-head">
+            <p class="card-q">Onde está o meu dinheiro?</p>
+            <button type="button" class="info-btn" aria-label="Como é calculado" data-tip="Disponível = saldo das contas. Metas e investimentos = valores guardados, que já saíram do saldo disponível.">i</button>
+          </div>
+          <div class="card-answer">{{ allocationText() }}</div>
+          @if (allocation().total > 0) {
+            <div class="split">
+              <span class="grow" [style.width.%]="allocation().pa" style="background:#248a3d"></span>
+              <span class="grow" [style.width.%]="allocation().pg" style="background:#0071e3"></span>
+              <span class="grow" [style.width.%]="allocation().pi" style="background:#d1d1d6"></span>
+            </div>
+            <div class="split-legend">
+              <div>
+                <i style="background:#248a3d"></i>
+                <div><strong class="num">{{ brl(allocation().available) }}</strong> ({{ allocation().pa.toFixed(0) }}%)<div class="row-sub">Disponível para gastar</div></div>
+              </div>
+              <div>
+                <i style="background:#0071e3"></i>
+                <div><strong class="num">{{ brl(allocation().inGoals) }}</strong> ({{ allocation().pg.toFixed(0) }}%)<div class="row-sub">Em metas</div></div>
+              </div>
+              <div>
+                <i style="background:#d1d1d6"></i>
+                <div><strong class="num">{{ brl(allocation().invested) }}</strong> ({{ allocation().pi.toFixed(0) }}%)<div class="row-sub">Investido</div></div>
+              </div>
+            </div>
+          }
+        </article>
+
+        <article class="card span-7">
+          <div class="card-head">
+            <p class="card-q">Minha renda está bem dividida?</p>
+            <button type="button" class="info-btn" aria-label="Como é calculado" data-tip="Referência 50/30/20: até 50% em necessidades, 30% em desejos e pelo menos 20% em poupança. A linha preta marca a referência.">i</button>
+          </div>
+          @if (rule()) {
+            <div class="card-answer">{{ ruleText() }}</div>
+            <div class="rule">
+              @for (r of ruleRows(); track r.label) {
+                <div class="rule-item">
+                  <div class="rule-top">
+                    <span>{{ r.label }}</span>
+                    <span class="num"><strong>{{ r.value.toFixed(0) }}%</strong> <span class="muted">referência {{ r.ref }}%</span></span>
+                  </div>
+                  <div class="progress">
+                    <span class="grow" [style.width.%]="clamp(r.value)" [style.background]="r.color"></span>
+                    <i class="ref" [style.left.%]="r.ref"></i>
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="card-answer">Ainda sem receitas suficientes para comparar</div>
+          }
+        </article>
+      </div>
+    </section>
+  }
 </div>
