@@ -1,11 +1,11 @@
-import { Component, ElementRef, HostListener, ViewChild, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
 import { MatIconModule } from '@angular/material/icon';
-import { ChatService } from '../../../core/services/chat.service';
-import { FinanceStoreService } from '../../../core/services/finance-store.service';
+import { ChatSessionService } from '../../../core/services/chat-session.service';
 import { ChatMessage } from '../../../core/models/chat.model';
+import { richText } from '../../utils/rich-text';
 
 /** Nome exibido do assistente. Trocar aqui muda o botão e o painel. */
 export const ASSISTANT_NAME = 'Prumo';
@@ -30,8 +30,7 @@ const SUGESTOES = ['Quanto gastei este mês?', 'Qual orçamento está mais apert
   styleUrl: './chat-bubble.component.scss',
 })
 export class ChatBubbleComponent {
-  private readonly chatService = inject(ChatService);
-  private readonly store = inject(FinanceStoreService);
+  private readonly session = inject(ChatSessionService);
   private readonly router = inject(Router);
 
   @ViewChild('feed') private feedRef?: ElementRef<HTMLDivElement>;
@@ -39,17 +38,22 @@ export class ChatBubbleComponent {
 
   readonly name = ASSISTANT_NAME;
   readonly suggestions = SUGESTOES;
+  readonly rich = richText;
 
   readonly open = signal(false);
-  readonly messages = signal<ChatMessage[]>([BOAS_VINDAS]);
-  readonly conversationId = signal<string | null>(null);
   readonly draft = signal('');
-  readonly sending = signal(false);
   readonly unread = signal(false);
+
+  // A conversa é a mesma da aba Assistente (estado no ChatSessionService).
+  readonly messages = computed<ChatMessage[]>(() => [BOAS_VINDAS, ...this.session.messages()]);
+  readonly sending = this.session.sending;
+  readonly thinking = this.session.thinking;
+  readonly onlyWelcome = this.session.isEmpty;
 
   private readonly url = signal(this.router.url);
   readonly hidden = computed(() => this.url().startsWith('/assistant'));
-  readonly onlyWelcome = computed(() => this.messages().length === 1);
+
+  private lastCount = this.session.messages().length;
 
   constructor() {
     this.router.events
@@ -58,6 +62,16 @@ export class ChatBubbleComponent {
         this.url.set(e.urlAfterRedirects);
         if (this.hidden()) this.open.set(false);
       });
+
+    effect(() => {
+      const messages = this.session.messages();
+      const last = messages[messages.length - 1];
+      if (messages.length > this.lastCount && last?.role === 'assistant' && !this.open() && !this.hidden()) {
+        this.unread.set(true);
+      }
+      this.lastCount = messages.length;
+      this.scrollToBottom();
+    });
   }
 
   toggle(): void {
@@ -79,8 +93,7 @@ export class ChatBubbleComponent {
   }
 
   newConversation(): void {
-    this.conversationId.set(null);
-    this.messages.set([BOAS_VINDAS]);
+    this.session.newConversation();
   }
 
   openFull(): void {
@@ -89,8 +102,7 @@ export class ChatBubbleComponent {
   }
 
   ask(text: string): void {
-    this.draft.set(text);
-    this.send();
+    this.session.send(text);
   }
 
   onKeydown(e: KeyboardEvent): void {
@@ -103,34 +115,8 @@ export class ChatBubbleComponent {
   send(): void {
     const text = this.draft().trim();
     if (!text || this.sending()) return;
-
-    this.messages.update((m) => [...m, { role: 'user', text }]);
+    this.session.send(text);
     this.draft.set('');
-    this.sending.set(true);
-    this.scrollToBottom();
-
-    this.chatService.sendMessage({ message: text, conversationId: this.conversationId() }).subscribe({
-      next: (response) => {
-        this.conversationId.set(response.conversationId);
-        this.messages.update((m) => [
-          ...m,
-          { role: 'assistant', text: response.message ?? 'Não consegui gerar uma resposta agora.' },
-        ]);
-        // O assistente registrou algo: atualiza lançamentos, orçamentos e gráficos da tela atual.
-        if (response.actions?.length) this.store.loadAll();
-        if (!this.open()) this.unread.set(true);
-        this.sending.set(false);
-        this.scrollToBottom();
-      },
-      error: () => {
-        this.messages.update((m) => [
-          ...m,
-          { role: 'assistant', text: 'Não consegui falar com o assistente agora. Tente de novo em instantes.' },
-        ]);
-        this.sending.set(false);
-        this.scrollToBottom();
-      },
-    });
   }
 
   private scrollToBottom(): void {

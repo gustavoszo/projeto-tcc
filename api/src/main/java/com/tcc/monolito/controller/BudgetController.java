@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 
 import com.tcc.monolito.dto.BudgetRequestDto;
 import com.tcc.monolito.dto.BudgetResponseDto;
+import com.tcc.monolito.dto.BudgetUpdateDto;
 import com.tcc.monolito.entity.User;
 import com.tcc.monolito.service.BudgetService;
 
@@ -39,6 +40,14 @@ public class BudgetController {
                                                                   @RequestParam Integer year,
                                                                   @AuthenticationPrincipal User user) {
         return ResponseEntity.ok(budgetService.findByUserAndPeriod(user, month, year));
+    }
+
+    @Operation(summary = "Altera o limite de um orçamento do usuário")
+    @PutMapping("/{id}")
+    public ResponseEntity<Void> update(@PathVariable Long id, @Valid @RequestBody BudgetUpdateDto dto,
+                                       @AuthenticationPrincipal User user) {
+        budgetService.update(id, dto, user);
+        return ResponseEntity.noContent().build();
     }
 
     @Operation(summary = "Remove um orçamento do usuário")

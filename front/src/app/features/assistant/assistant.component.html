@@ -1,70 +1,143 @@
-<div class="assistant app-page">
-  <div class="assistant__header">
-    <h2>Fale com o Prumo</h2>
-    <p>Pergunte sobre seus gastos, orçamentos ou peça para registrar um lançamento.</p>
-    <div class="assistant__history" style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap">
-      <select
-        class="assistant__history-select" style="min-width:220px;max-width:360px;padding:8px 10px;border-radius:12px;border:1px solid #e5e5ea;background:#fff;font:inherit"
-        aria-label="Conversas anteriores"
-        [value]="conversationId() ?? ''"
-        (change)="openConversation($any($event.target).value)"
-      >
-        <option value="">Nova conversa</option>
-        @for (c of conversations(); track c.id) {
-          <option [value]="c.id">{{ c.title }}</option>
-        }
-      </select>
-      <button mat-stroked-button type="button" (click)="newConversation()">
-        <mat-icon>add</mat-icon>
-        Nova
-      </button>
-      @if (conversationId()) {
-        <button mat-icon-button type="button" aria-label="Excluir conversa" (click)="deleteConversation()">
-          <mat-icon>delete</mat-icon>
-        </button>
+<div class="assistant">
+  <!-- Conversas -->
+  <aside class="convs" [class.is-open]="drawerOpen()" aria-label="Conversas">
+    <button type="button" class="btn btn-primary new" (click)="newConversation()">
+      <mat-icon>add</mat-icon>
+      Nova conversa
+    </button>
+
+    <div class="conv-scroll">
+      @for (g of groups(); track g.label) {
+        <h2 class="conv-group">{{ g.label }}</h2>
+        <ul>
+          @for (c of g.items; track c.id) {
+            <li class="conv" [class.is-active]="c.id === session.conversationId()">
+              <button type="button" class="conv-main" (click)="openConversation(c.id)">
+                <span class="conv-title">{{ c.title }}</span>
+                <span class="conv-date">{{ convDate(c) }}</span>
+              </button>
+              <button type="button" class="icon-btn" aria-label="Mais ações da conversa" [matMenuTriggerFor]="convMenu" [matMenuTriggerData]="{ c: c }">
+                <mat-icon>more_horiz</mat-icon>
+              </button>
+            </li>
+          }
+        </ul>
+      } @empty {
+        <p class="note">Suas conversas com o Prumo aparecem aqui.</p>
       }
     </div>
-  </div>
+  </aside>
 
-  <div class="assistant__panel">
-    <div class="assistant__feed" #feed>
-      @for (message of messages(); track $index) {
-        @if (message.role === 'assistant') {
-          <div class="assistant__row">
-            <div class="assistant__avatar">A</div>
-            <div class="assistant__bubble assistant__bubble--assistant">{{ message.text }}</div>
+  @if (drawerOpen()) {
+    <div class="scrim" (click)="drawerOpen.set(false)" aria-hidden="true"></div>
+  }
+
+  <!-- Conversa -->
+  <section class="chat" aria-label="Conversa com o Prumo">
+    <header class="chat-head">
+      <button type="button" class="icon-btn only-mobile" aria-label="Abrir conversas" (click)="drawerOpen.set(true)">
+        <mat-icon>menu</mat-icon>
+      </button>
+      <app-prumo-mark class="avatar" [size]="36" />
+      <div>
+        <h1>Prumo</h1>
+        <p>Pergunte sobre seus gastos ou peça para registrar um lançamento.</p>
+      </div>
+    </header>
+
+    <div class="feed" #feed aria-live="polite">
+      @if (session.isEmpty()) {
+        <div class="welcome">
+          <app-prumo-mark [size]="56" />
+          <h2>Oi! Eu sou o Prumo.</h2>
+          <p>Consulto seus lançamentos, explico seus gastos e registro receitas ou despesas para você.</p>
+          <div class="sugs">
+            @for (s of suggestions; track s.text) {
+              <button type="button" class="sug" (click)="ask(s.text)">
+                <mat-icon>{{ s.icon }}</mat-icon>
+                <span>{{ s.text }}</span>
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      @for (m of session.messages(); track $index) {
+        @if (m.role === 'assistant') {
+          <div class="row">
+            <app-prumo-mark class="avatar sm" [size]="30" />
+            <div class="stack">
+              <div class="bubble bubble-assistant" [class.is-failed]="m.failed">
+                @if (m.failed) {
+                  <p>{{ m.text }}</p>
+                } @else {
+                  <div class="rich" [innerHTML]="richText(m.text)"></div>
+                }
+              </div>
+              @if (m.failed && m.retryText) {
+                <button type="button" class="btn retry" (click)="session.retry(m.retryText)">Tentar de novo</button>
+              }
+              @for (card of m.cards ?? []; track card.transactionId) {
+                @if (tx(card); as t) {
+                  <div class="action" [class.is-undone]="card.undone">
+                    <span class="a-bubble" [style.background]="soft(color(t), 0.14)" [style.color]="color(t)">
+                      <mat-icon>{{ icon(t) }}</mat-icon>
+                    </span>
+                    <div class="a-text">
+                      <span class="a-title">{{ card.undone ? 'Lançamento desfeito' : 'Lançamento registrado' }}</span>
+                      <strong>{{ t.description }}</strong>
+                      <span class="a-meta">{{ categoryName(t) }} · {{ fmtDate(t.date) }}</span>
+                    </div>
+                    <span class="a-value num" [class.good]="t.type === 'INCOME'">{{ t.type === 'INCOME' ? '+' : '−' }}{{ brl2(t.value) }}</span>
+                    @if (!card.undone) {
+                      <div class="a-actions">
+                        <button type="button" class="btn" [disabled]="!canEdit(card)" (click)="editCard(card)">Editar</button>
+                        <button type="button" class="btn" (click)="undoCard(card)">Desfazer</button>
+                      </div>
+                    }
+                  </div>
+                }
+              }
+            </div>
           </div>
         } @else {
-          <div class="assistant__row assistant__row--end">
-            <div class="assistant__bubble assistant__bubble--user">{{ message.text }}</div>
+          <div class="row row-end">
+            <div class="bubble bubble-user">{{ m.text }}</div>
           </div>
         }
       }
 
-      @if (sending()) {
-        <div class="assistant__row">
-          <div class="assistant__avatar">A</div>
-          <div class="assistant__bubble assistant__bubble--assistant assistant__bubble--typing">
-            <span></span><span></span><span></span>
+      @if (session.thinking()) {
+        <div class="row">
+          <app-prumo-mark class="avatar sm" [size]="30" />
+          <div class="bubble bubble-assistant typing" aria-label="O Prumo está pensando">
+            <span class="dots"><i></i><i></i><i></i></span>
+            <span class="think">Prumo está pensando…</span>
           </div>
         </div>
       }
     </div>
 
-    <form class="assistant__composer" (ngSubmit)="send()">
-      <mat-form-field appearance="outline" class="app-full-width assistant__input">
-        <input
-          matInput
-          placeholder="Pergunte sobre saldo, orçamentos ou gastos recentes..."
-          [ngModel]="draft()"
-          (ngModelChange)="draft.set($event)"
-          name="message"
-        />
-      </mat-form-field>
-      <button mat-flat-button color="primary" type="submit" [disabled]="sending()">
-        <mat-icon>send</mat-icon>
-        Enviar
+    <form class="composer" (submit)="onSubmit($event)">
+      <textarea
+        #input
+        rows="1"
+        name="message"
+        placeholder="Escreva sua pergunta ou o que quer registrar"
+        aria-label="Mensagem para o Prumo"
+        [value]="draft()"
+        (input)="onInput($any($event.target).value)"
+        (keydown)="onKeydown($event)"
+      ></textarea>
+      <button type="submit" class="send" aria-label="Enviar" [disabled]="!draft().trim() || session.sending()">
+        <mat-icon>arrow_upward</mat-icon>
       </button>
     </form>
-  </div>
+  </section>
 </div>
+
+<mat-menu #convMenu="matMenu">
+  <ng-template matMenuContent let-c="c">
+    <button mat-menu-item (click)="removeConversation(c)"><mat-icon>delete</mat-icon><span>Excluir</span></button>
+  </ng-template>
+</mat-menu>

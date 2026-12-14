@@ -3,7 +3,7 @@
   --muted: #6e6e73;
   --border: #e5e5ea;
   --grid: #f0f0f3;
-  --primary: #0071e3;
+  --primary: #1d1d1f;
 }
 
 .bubble {
@@ -148,7 +148,7 @@
 
   &--user {
     align-self: flex-end;
-    background: var(--text);
+    background: #0071e3;
     color: #fff;
     border-radius: 16px 16px 4px 16px;
   }
@@ -273,5 +273,30 @@
     bottom: 156px;
     width: auto;
     height: min(520px, calc(100vh - 220px));
+  }
+}
+
+
+.msg--rich {
+  white-space: normal;
+
+  p {
+    margin: 0;
+  }
+  p + p,
+  p + ul,
+  p + ol,
+  ul + p,
+  ol + p {
+    margin-top: 6px;
+  }
+  ul,
+  ol {
+    margin: 0;
+    padding-left: 18px;
+  }
+  .money {
+    font-weight: 600;
+    white-space: nowrap;
   }
 }

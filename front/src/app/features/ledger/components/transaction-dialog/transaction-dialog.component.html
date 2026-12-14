@@ -1,0 +1,118 @@
+<form class="dlg" [formGroup]="form" (ngSubmit)="submit()">
+  <header class="dlg-head">
+    <div>
+      <h2>{{ editing ? 'Editar lançamento' : 'Novo lançamento' }}</h2>
+      <p>{{ editing ? 'Ajuste os dados e salve.' : 'Registre uma despesa ou uma receita.' }}</p>
+    </div>
+  </header>
+
+  <div class="dlg-body">
+  <div class="seg kind" role="group" aria-label="Tipo de lançamento">
+    <button type="button" class="k-expense" [attr.aria-pressed]="kind() === 'EXPENSE'" (click)="setKind('EXPENSE')">Despesa</button>
+    <button type="button" class="k-income" [attr.aria-pressed]="kind() === 'INCOME'" (click)="setKind('INCOME')">Receita</button>
+  </div>
+
+  <div class="field big">
+    <label for="tx-value">{{ mode() === 'installments' ? 'Valor total' : 'Valor' }}</label>
+    <div class="money">
+      <span>R$</span>
+      <input id="tx-value" type="number" step="0.01" min="0" inputmode="decimal" formControlName="value" placeholder="0,00" />
+    </div>
+    @if (fieldError('value')) {
+      <span class="err">Informe um valor maior que zero.</span>
+    }
+  </div>
+
+  <div class="field">
+    <label for="tx-desc">Descrição</label>
+    <input id="tx-desc" type="text" formControlName="description" maxlength="120" placeholder="Ex.: Mercado, Salário, Aluguel" />
+    @if (fieldError('description')) {
+      <span class="err">Descreva o lançamento.</span>
+    }
+  </div>
+
+  <div class="two">
+    <div class="field">
+      <label for="tx-cat">Categoria</label>
+      <select id="tx-cat" formControlName="categoryId">
+        <option [ngValue]="null" disabled>Escolha…</option>
+        @for (c of categories(); track c.id) {
+          <option [ngValue]="c.id">{{ c.name }}</option>
+        }
+      </select>
+      @if (fieldError('categoryId')) {
+        <span class="err">Escolha uma categoria.</span>
+      }
+    </div>
+    <div class="field">
+      <label for="tx-date">Data</label>
+      <input id="tx-date" type="date" formControlName="date" [max]="today" />
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="tx-pay">Meio de pagamento</label>
+    <select id="tx-pay" formControlName="paymentMethod">
+      @for (m of paymentMethods; track m) {
+        <option [value]="m">{{ paymentLabel[m] }}</option>
+      }
+    </select>
+  </div>
+
+  @if (!editing) {
+    <div class="field">
+      <span class="label">Como vai ser pago</span>
+      <div class="seg" role="group" aria-label="Como vai ser pago">
+        <button type="button" [attr.aria-pressed]="mode() === 'once'" (click)="setMode('once')">À vista</button>
+        @if (kind() === 'EXPENSE') {
+          <button type="button" [attr.aria-pressed]="mode() === 'installments'" (click)="setMode('installments')">Parcelado</button>
+        }
+        <button type="button" [attr.aria-pressed]="mode() === 'monthly'" (click)="setMode('monthly')">Todo mês</button>
+      </div>
+    </div>
+
+    @if (mode() === 'installments') {
+      <div class="field">
+        <label for="tx-n">Número de parcelas</label>
+        <input id="tx-n" type="number" min="2" max="48" formControlName="installments" />
+        @if (form.controls.installments.invalid) {
+          <span class="err">Entre 2 e 48 parcelas.</span>
+        }
+      </div>
+    }
+
+    @if (mode() === 'monthly') {
+      <div class="field">
+        <span class="label">Por quanto tempo</span>
+        <div class="seg" role="group" aria-label="Duração">
+          <button type="button" [attr.aria-pressed]="form.controls.forever.value" (click)="form.controls.forever.setValue(true)">Sem data para acabar</button>
+          <button type="button" [attr.aria-pressed]="!form.controls.forever.value" (click)="form.controls.forever.setValue(false)">Repetir</button>
+        </div>
+      </div>
+      @if (!form.controls.forever.value) {
+        <div class="field">
+          <label for="tx-rep">Quantos meses</label>
+          <input id="tx-rep" type="number" min="2" max="600" formControlName="repeatCount" />
+          @if (form.controls.repeatCount.invalid) {
+            <span class="err">Entre 2 e 600 meses.</span>
+          }
+        </div>
+      }
+    }
+
+    @if (preview(); as p) {
+      <p class="preview">{{ p }}</p>
+    }
+  }
+
+  </div>
+
+  <footer class="dlg-foot">
+    @if (editing) {
+      <button type="button" class="btn btn-danger" (click)="remove()">Excluir</button>
+    }
+    <span class="spacer"></span>
+    <button type="button" class="btn" (click)="cancel()">Cancelar</button>
+    <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ editing ? 'Salvar' : 'Lançar' }}</button>
+  </footer>
+</form>

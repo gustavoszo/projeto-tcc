@@ -304,7 +304,7 @@ export class AnalyticsComponent implements OnInit, AfterViewInit {
   );
 
   openAlert(_a: AttentionAlert): void {
-    // Orçamentos, lançamentos e recorrências são geridos no Ledger.
+    // Orçamentos, lançamentos e recorrências são geridos em Lançamentos.
     this.goLedger();
   }
 

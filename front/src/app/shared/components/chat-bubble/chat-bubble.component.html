@@ -21,9 +21,13 @@
 
       <div class="panel__feed" #feed aria-live="polite">
         @for (m of messages(); track $index) {
-          <div class="msg" [class.msg--user]="m.role === 'user'">{{ m.text }}</div>
+          @if (m.role === 'assistant') {
+            <div class="msg msg--rich" [innerHTML]="rich(m.text)"></div>
+          } @else {
+            <div class="msg msg--user">{{ m.text }}</div>
+          }
         }
-        @if (sending()) {
+        @if (thinking()) {
           <div class="msg typing" aria-label="Digitando"><span></span><span></span><span></span></div>
         }
         @if (onlyWelcome()) {

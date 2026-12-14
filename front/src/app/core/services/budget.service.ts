@@ -18,6 +18,10 @@ export class BudgetService {
     return this.http.post<void>(this.baseUrl, dto);
   }
 
+  update(id: number, limitValue: number): Observable<void> {
+    return this.http.put<void>(`${this.baseUrl}/${id}`, { limitValue });
+  }
+
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
   }

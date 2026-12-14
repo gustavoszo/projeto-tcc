@@ -177,6 +177,13 @@ export class FinanceStoreService {
     });
   }
 
+  updateBudget(id: number, limitValue: number, onSuccess: () => void): void {
+    this.budgetService.update(id, limitValue).subscribe(() => {
+      this.refreshBudgets();
+      onSuccess();
+    });
+  }
+
   deleteBudget(id: number): void {
     this.budgetService.delete(id).subscribe(() => this.refreshBudgets());
   }

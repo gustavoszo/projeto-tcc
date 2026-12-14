@@ -1,205 +1,247 @@
 <div class="ledger app-page">
-  <!-- Summary ribbon -->
-  <div class="ledger__ribbon">
-    <mat-card class="ledger__summary-card">
-      <p class="ledger__summary-label">Saldo atual</p>
-      <p class="ledger__summary-value">{{ store.balance() | currency: 'BRL' }}</p>
-    </mat-card>
-
-    <mat-card class="ledger__summary-card">
-      <p class="ledger__summary-label is-income">Total de receitas</p>
-      <p class="ledger__summary-value is-income">{{ store.totalIncome() | currency: 'BRL' }}</p>
-    </mat-card>
-
-    <mat-card class="ledger__summary-card">
-      <p class="ledger__summary-label">Total de despesas</p>
-      <p class="ledger__summary-value">{{ store.totalExpense() | currency: 'BRL' }}</p>
-    </mat-card>
-
-    <mat-card class="ledger__summary-card">
-      <p class="ledger__summary-label">Guardado em metas</p>
-      <p class="ledger__summary-value">{{ store.totalSaved() | currency: 'BRL' }}</p>
-    </mat-card>
-
-    <mat-card class="ledger__summary-card">
-      <p class="ledger__summary-label">Parcelas a vencer</p>
-      <p class="ledger__summary-value">{{ upcomingTotal() | currency: 'BRL' }}</p>
-    </mat-card>
-  </div>
-
-  <div class="ledger__grid">
-    <!-- Quick transaction form -->
-    <mat-card class="ledger__form-card">
-      <h3>Lançamento rápido</h3>
-      <p class="ledger__form-subtitle">Registre uma nova receita ou despesa.</p>
-
-      <form [formGroup]="form" (ngSubmit)="submitTransaction()" class="ledger__form">
-        <mat-form-field appearance="outline" class="app-form-field">
-          <mat-label>Descrição</mat-label>
-          <input matInput formControlName="description" placeholder="Ex.: Mercado, salário..." />
-        </mat-form-field>
-
-        <mat-form-field appearance="outline" class="app-form-field">
-          <mat-label>Categoria</mat-label>
-          <mat-select formControlName="categoryId" (selectionChange)="onCategoryChange()">
-            @for (category of store.categories(); track category.id) {
-              <mat-option [value]="category.id">
-                {{ category.name }} · {{ category.type === 'INCOME' ? 'Receita' : 'Despesa' }}
-              </mat-option>
-            }
-          </mat-select>
-          @if (store.categories().length === 0) {
-            <mat-hint>Nenhuma categoria ainda — crie uma em "Gerenciar categorias".</mat-hint>
-          }
-        </mat-form-field>
-
-        <mat-form-field appearance="outline" class="app-form-field">
-          <mat-label>Valor (R$)</mat-label>
-          <input matInput type="number" step="0.01" formControlName="value" />
-        </mat-form-field>
-
-        <mat-form-field appearance="outline" class="app-form-field">
-          <mat-label>Meio de pagamento</mat-label>
-          <mat-select formControlName="paymentMethod">
-            @for (method of paymentMethods; track method) {
-              <mat-option [value]="method">{{ paymentLabel[method] }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-
-        @if (isExpense) {
-          <mat-checkbox formControlName="installmentsEnabled" (change)="onInstallmentsToggle($event.checked)">
-            A prazo (parcelado)
-          </mat-checkbox>
-          @if (form.controls.installmentsEnabled.value) {
-            <mat-form-field appearance="outline" class="app-form-field">
-              <mat-label>Número de parcelas</mat-label>
-              <input matInput type="number" min="2" max="48" step="1" formControlName="installments" />
-              @if (installmentPreview; as parcela) {
-                <mat-hint>{{ installmentsValue }}x de ~{{ parcela | currency: 'BRL' }} (uma por mês)</mat-hint>
-              }
-            </mat-form-field>
-          }
-        }
-
-        <mat-checkbox formControlName="recurring" (change)="onRecurringToggle($event.checked)">
-          Pagamento recorrente (todo mês)
-        </mat-checkbox>
-        @if (form.controls.recurring.value) {
-          <mat-checkbox formControlName="recurrenceForever">Repetir para sempre</mat-checkbox>
-          @if (!form.controls.recurrenceForever.value) {
-            <mat-form-field appearance="outline" class="app-form-field">
-              <mat-label>Quantas vezes (contando esta)</mat-label>
-              <input matInput type="number" min="2" max="600" step="1" formControlName="recurrenceCount" />
-            </mat-form-field>
-          }
-        }
-
-        <button mat-flat-button color="primary" type="submit" class="app-full-width ledger__submit">
-          <mat-icon>add</mat-icon>
-          Salvar transação
-        </button>
-      </form>
-    </mat-card>
-
-    <div class="ledger__side">
-      <!-- Budgets -->
-      <mat-card class="ledger__budgets-card">
-        <div class="ledger__card-header">
-          <h3>Orçamentos do mês</h3>
-          <button mat-icon-button (click)="openNewBudget()">
-            <mat-icon>add_circle</mat-icon>
-          </button>
-        </div>
-
-        @if (store.budgets().length === 0) {
-          <p class="app-empty-state">Nenhum orçamento definido para este mês.</p>
-        }
-
-        <div class="ledger__budget-list">
-          @for (budget of store.budgets(); track budget.id) {
-            <div class="ledger__budget-item">
-              <div class="ledger__budget-item-header">
-                <span>{{ budget.categoryName }}</span>
-                <div class="ledger__budget-item-actions">
-                  <span class="ledger__budget-item-values">{{ budget.currentSpent | currency: 'BRL' }} / {{ budget.limitValue | currency: 'BRL' }}</span>
-                  <button
-                    mat-icon-button
-                    color="warn"
-                    class="ledger__budget-remove"
-                    aria-label="Excluir orçamento"
-                    title="Excluir orçamento"
-                    (click)="removeBudget(budget)"
-                  >
-                    <mat-icon>delete</mat-icon>
-                  </button>
-                </div>
-              </div>
-              <mat-progress-bar
-                mode="determinate"
-                [value]="budgetProgress(budget.currentSpent, budget.limitValue)"
-                [color]="budgetProgress(budget.currentSpent, budget.limitValue) >= 100 ? 'warn' : 'primary'"
-              />
-            </div>
-          }
-        </div>
-      </mat-card>
-
-      <!-- Recurring -->
-      <mat-card class="ledger__budgets-card">
-        <div class="ledger__card-header">
-          <h3>Pagamentos recorrentes</h3>
-        </div>
-
-        @if (store.recurring().length === 0) {
-          <p class="app-empty-state">Nenhum pagamento recorrente. Marque "recorrente" ao lançar (ex.: aluguel).</p>
-        }
-
-        <div class="ledger__budget-list">
-          @for (r of store.recurring(); track r.id) {
-            <div class="ledger__budget-item">
-              <div class="ledger__budget-item-header">
-                <span>
-                  {{ r.description }}
-                  <small class="ledger__recurring-meta">{{ recurrenceLabel(r) }} · próx. {{ r.nextDate | date: 'dd/MM' }}</small>
-                </span>
-                <div class="ledger__budget-item-actions">
-                  <span class="ledger__budget-item-values">{{ r.value | currency: 'BRL' }}</span>
-                  <button
-                    mat-icon-button
-                    color="warn"
-                    class="ledger__budget-remove"
-                    aria-label="Cancelar recorrência"
-                    title="Cancelar recorrência"
-                    (click)="removeRecurring(r)"
-                  >
-                    <mat-icon>event_busy</mat-icon>
-                  </button>
-                </div>
-              </div>
-            </div>
-          }
-        </div>
-      </mat-card>
-
-      <!-- History + categories -->
-      <mat-card class="ledger__history-card">
-        <div>
-          <p class="ledger__summary-label">Transações registradas</p>
-          <p class="ledger__history-count">{{ store.transactions().length }} lançamentos</p>
-        </div>
-
-        <div class="ledger__history-actions">
-          <button mat-stroked-button (click)="openCategories()">
-            <mat-icon>sell</mat-icon>
-            Categorias
-          </button>
-          <button mat-flat-button color="primary" (click)="openHistory()">
-            <mat-icon>list</mat-icon>
-            Ver histórico
-          </button>
-        </div>
-      </mat-card>
+  <header class="header">
+    <div>
+      <h1>Lançamentos</h1>
+      <p>Tudo que entrou e saiu, do mês que você escolher.</p>
     </div>
+
+    <div class="months" role="group" aria-label="Mês">
+      <button type="button" class="arrow" aria-label="Mês anterior" [disabled]="!canPrev()" (click)="prevMonth()">
+        <mat-icon>chevron_left</mat-icon>
+      </button>
+      <span class="month-name" aria-live="polite">{{ monthLabel(month()) }}</span>
+      <button type="button" class="arrow" aria-label="Próximo mês" [disabled]="!canNext()" (click)="nextMonth()">
+        <mat-icon>chevron_right</mat-icon>
+      </button>
+      @if (!isCurrentMonth()) {
+        <button type="button" class="btn today" (click)="goToday()">Hoje</button>
+      }
+    </div>
+  </header>
+
+  <!-- Resumo em 4 números -->
+  <section class="summary">
+    <div class="stat">
+      <div class="stat-label">Saldo atual</div>
+      <div class="stat-value num" [appCountUp]="store.balance()" countFormat="brl">{{ brl(store.balance()) }}</div>
+      <div class="stat-foot">Disponível hoje, já descontado o que está guardado em metas</div>
+    </div>
+
+    <div class="stat">
+      <div class="stat-label">Receitas do mês</div>
+      <div class="stat-value num good" [appCountUp]="income()" countFormat="brl">{{ brl(income()) }}</div>
+      <div class="stat-foot">{{ incomeList().length }} {{ incomeList().length === 1 ? 'entrada' : 'entradas' }}</div>
+    </div>
+
+    <div class="stat">
+      <div class="stat-label">Despesas do mês</div>
+      <div class="stat-value num" [appCountUp]="expense()" countFormat="brl">{{ brl(expense()) }}</div>
+      @if (hasBars()) {
+        <div class="bars" role="img" [attr.aria-label]="'Gasto por dia em ' + monthLabel(month())">
+          @for (b of bars(); track b.day) {
+            <span
+              class="bar"
+              [class.is-today]="b.today"
+              [class.is-future]="b.future"
+              [style.height.%]="b.pct"
+              [title]="b.value > 0 ? b.day + ': ' + brl2(b.value) : ''"
+            ></span>
+          }
+        </div>
+      }
+      @if (upcomingExpense() > 0) {
+        <div class="stat-foot">+ {{ brl(upcomingExpense()) }} de parcelas a vencer</div>
+      }
+    </div>
+
+    <div class="stat">
+      <div class="stat-label">Sobra do mês</div>
+      <div class="stat-value num" [class.good]="leftover() > 0" [class.bad]="leftover() < 0" [appCountUp]="leftover()" countFormat="brl">{{ brl(leftover()) }}</div>
+      <div class="stat-foot">Receitas menos despesas</div>
+    </div>
+  </section>
+
+  <div class="layout-grid">
+    <!-- Lista -->
+    <section class="main" aria-label="Lançamentos do mês">
+    <div class="main-inner">
+      <div class="filters">
+        <label class="search">
+          <mat-icon aria-hidden="true">search</mat-icon>
+          <input
+            type="search"
+            placeholder="Buscar por descrição ou categoria"
+            aria-label="Buscar lançamentos"
+            [value]="query()"
+            (input)="onSearch($any($event.target).value)"
+          />
+        </label>
+        <div class="seg" role="group" aria-label="Tipo">
+          <button type="button" [attr.aria-pressed]="kind() === 'ALL'" (click)="setKind('ALL')">Tudo</button>
+          <button type="button" [attr.aria-pressed]="kind() === 'EXPENSE'" (click)="setKind('EXPENSE')">Despesas</button>
+          <button type="button" [attr.aria-pressed]="kind() === 'INCOME'" (click)="setKind('INCOME')">Receitas</button>
+        </div>
+        <select class="cat-select" aria-label="Categoria" [value]="categoryId() ?? ''" (change)="onCategory($any($event.target).value)">
+          <option value="">Todas as categorias</option>
+          @for (c of filterCategories(); track c.id) {
+            <option [value]="c.id">{{ c.name }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="list-scroll">
+      @if (isEmpty()) {
+        <div class="empty">
+          @if (hasFilter()) {
+            <p>Nenhum lançamento com esses filtros em {{ monthLabel(month()) }}.</p>
+            <button type="button" class="btn" (click)="clearFilters()">Limpar filtros</button>
+          } @else {
+            <p>Nada lançado em {{ monthLabel(month()) }}.</p>
+            @if (isCurrentMonth()) {
+              <button type="button" class="btn btn-primary" (click)="newTransaction()">Fazer o primeiro lançamento</button>
+            }
+          }
+        </div>
+      }
+
+      @if (upcomingList().length) {
+        <div class="group is-upcoming">
+          <div class="group-head">
+            <h2>A vencer</h2>
+            <span class="num sub">{{ brl2(upcomingTotal()) }}</span>
+          </div>
+          <ul>
+            @for (t of upcomingList(); track t.id) {
+              <ng-container *ngTemplateOutlet="row; context: { $implicit: t }" />
+            }
+          </ul>
+        </div>
+      }
+
+      @for (g of groups(); track g.date) {
+        <div class="group">
+          <div class="group-head">
+            <h2>{{ g.label }}</h2>
+            <span class="num" [class.good]="g.net > 0">{{ g.net > 0 ? '+' : g.net < 0 ? '−' : '' }}{{ brl2(g.net < 0 ? -g.net : g.net) }}</span>
+          </div>
+          <ul>
+            @for (t of g.items; track t.id) {
+              <ng-container *ngTemplateOutlet="row; context: { $implicit: t }" />
+            }
+          </ul>
+        </div>
+      }
+      </div>
+    </div>
+    </section>
+
+    <!-- Lateral -->
+    <aside class="side">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Orçamentos</h2>
+          <button type="button" class="btn add" (click)="openNewBudget()">
+            <mat-icon>add</mat-icon>
+            Novo
+          </button>
+        </div>
+        @if (!isCurrentMonth()) {
+          <p class="note">Orçamentos valem para o mês atual.</p>
+        }
+        @if (paces().length === 0) {
+          <p class="note">Defina um limite por categoria e acompanhe se o mês vai fechar dentro dele.</p>
+        }
+        @for (p of paces(); track trackBudget($index, p)) {
+          <div class="budget">
+            <div class="budget-top">
+              <span class="light light-{{ tone(p) }}" role="img" [attr.aria-label]="paceLabel(p)" [title]="paceLabel(p)"></span>
+              <strong>{{ p.categoryName }}</strong>
+              <button type="button" class="icon-btn" aria-label="Mais ações do orçamento" [matMenuTriggerFor]="budgetMenu" [matMenuTriggerData]="{ p: p }">
+                <mat-icon>more_horiz</mat-icon>
+              </button>
+            </div>
+            <div class="meter" role="img" [attr.aria-label]="brl(p.spent) + ' de ' + brl(p.limit)">
+              <span class="fill fill-{{ tone(p) }}" [style.width.%]="budgetFill(p)"></span>
+              <span class="expected" [style.left.%]="dayFraction() * 100" title="Onde você estaria se gastasse no mesmo ritmo todos os dias"></span>
+            </div>
+            <div class="budget-nums num">
+              <span>{{ brl(p.spent) }} de {{ brl(p.limit) }}</span>
+              <span>{{ p.pctSpent | number: '1.0-0' }}%</span>
+            </div>
+            <p class="budget-line">{{ budgetLine(p) }}</p>
+          </div>
+        }
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Todo mês</h2>
+          @if (store.recurring().length) {
+            <span class="num sub">{{ brl(recurringMonthly()) }} por mês</span>
+          }
+        </div>
+        @if (store.recurring().length === 0) {
+          <p class="note">Aluguel, assinaturas e salário podem ser lançados sozinhos: escolha "Todo mês" ao criar um lançamento.</p>
+        }
+        @for (r of store.recurring(); track r.id) {
+          <div class="rec">
+            <div class="rec-main">
+              <strong>{{ r.description }}</strong>
+              <span class="rec-meta">próximo em {{ fmtDate(r.nextDate) }} · {{ recurrenceLabel(r) }}</span>
+            </div>
+            <span class="num" [class.good]="r.type === 'INCOME'">{{ brl2(r.value) }}</span>
+            <button type="button" class="icon-btn" aria-label="Cancelar recorrência" (click)="removeRecurring(r)">
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+        }
+      </section>
+
+      <button type="button" class="link" (click)="openCategories()">
+        <mat-icon>sell</mat-icon>
+        Gerenciar categorias
+      </button>
+    </aside>
   </div>
 </div>
+
+<!-- Uma linha da lista -->
+<ng-template #row let-t>
+  <li class="row" [class.is-future]="isFuture(t)">
+    <button type="button" class="row-main" [disabled]="isFuture(t)" (click)="edit(t)">
+      <span class="bubble" [style.background]="soft(color(t), 0.14)" [style.color]="color(t)">
+        <mat-icon>{{ icon(t) }}</mat-icon>
+      </span>
+      <span class="row-text">
+        <strong>{{ t.description }}</strong>
+        <span class="row-meta">{{ isFuture(t) ? futureDay(t) + ' · ' : '' }}{{ meta(t) }}</span>
+      </span>
+      @if (isInstallment(t)) {
+        <span class="pill pill-neutral">{{ t.installmentNumber }}/{{ t.installmentTotal }}</span>
+      }
+      @if (t.recurringId) {
+        <span class="pill pill-neutral">Todo mês</span>
+      }
+      <span class="row-value num" [class.good]="t.type === 'INCOME'">{{ t.type === 'INCOME' ? '+' : '−' }}{{ brl2(t.value) }}</span>
+    </button>
+    <button type="button" class="icon-btn" aria-label="Mais ações" [matMenuTriggerFor]="menu" [matMenuTriggerData]="{ t: t }">
+      <mat-icon>more_horiz</mat-icon>
+    </button>
+  </li>
+</ng-template>
+
+<mat-menu #menu="matMenu">
+  <ng-template matMenuContent let-t="t">
+    @if (!isFuture(t)) {
+      <button mat-menu-item (click)="edit(t)"><mat-icon>edit</mat-icon><span>Editar</span></button>
+    }
+    <button mat-menu-item (click)="remove(t)"><mat-icon>delete</mat-icon><span>Excluir</span></button>
+  </ng-template>
+</mat-menu>
+
+<mat-menu #budgetMenu="matMenu">
+  <ng-template matMenuContent let-p="p">
+    <button mat-menu-item (click)="editBudget(p.budgetId)"><mat-icon>edit</mat-icon><span>Editar limite</span></button>
+    <button mat-menu-item (click)="removeBudget(p.budgetId, p.categoryName)"><mat-icon>delete</mat-icon><span>Excluir</span></button>
+  </ng-template>
+</mat-menu>

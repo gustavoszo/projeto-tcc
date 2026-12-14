@@ -1,3 +1,5 @@
+import { Transaction } from './transaction.model';
+
 export interface ChatRequest {
   message: string;
   /** Sem conversationId, a API abre uma nova conversa. */
@@ -27,7 +29,20 @@ export interface ChatHistoryMessage {
   createdAt: string;
 }
 
+/** Cartão mostrado abaixo da resposta quando o assistente registra algo. */
+export interface ActionCard {
+  kind: 'transaction';
+  transactionId: number;
+  /** Cópia do lançamento no momento em que foi criado (continua visível após desfazer). */
+  snapshot?: Transaction;
+  undone?: boolean;
+}
+
 export interface ChatMessage {
   role: 'user' | 'assistant';
   text: string;
+  cards?: ActionCard[];
+  /** Falha ao falar com o assistente; `retryText` é a pergunta a reenviar. */
+  failed?: boolean;
+  retryText?: string;
 }
