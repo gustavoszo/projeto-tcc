@@ -23,7 +23,7 @@ export const routes: Routes = [
           import('./features/ledger/ledger.component').then(
             (m) => m.LedgerComponent
           ),
-        title: 'Ledger',
+        title: 'Lançamentos',
       },
       {
         path: 'goals',

@@ -1,24 +1,57 @@
-<h2 mat-dialog-title>Novo orçamento do mês</h2>
+<form class="dlg" [formGroup]="form" (ngSubmit)="submit()">
+  <header class="dlg-head">
+    <h2>{{ editing ? 'Editar orçamento' : 'Novo orçamento' }}</h2>
+    <p>{{ editing ? budget!.categoryName + ': mude o limite de ' + monthName + '.' : 'Um limite de gasto para ' + monthName + '. Você acompanha se o mês vai fechar dentro dele.' }}</p>
+  </header>
 
-<mat-dialog-content>
-  <form [formGroup]="form" class="app-form-field" style="display:flex; flex-direction:column; gap:4px;">
-    <mat-form-field appearance="outline" class="app-form-field">
-      <mat-label>Categoria</mat-label>
-      <mat-select formControlName="categoryId">
-        @for (category of expenseCategories(); track category.id) {
-          <mat-option [value]="category.id">{{ category.name }}</mat-option>
+  <div class="dlg-body">
+    @if (!editing && available().length === 0) {
+      <p class="empty">Todas as categorias de despesa já têm orçamento neste mês.</p>
+    } @else {
+      @if (!editing) {
+      <div class="field">
+        <label for="bd-cat">Categoria</label>
+        <select id="bd-cat" formControlName="categoryId">
+          <option [ngValue]="null" disabled>Escolha…</option>
+          @for (c of available(); track c.id) {
+            <option [ngValue]="c.id">{{ c.name }}</option>
+          }
+        </select>
+        @if (fieldError('categoryId')) {
+          <span class="err">Escolha uma categoria.</span>
         }
-      </mat-select>
-    </mat-form-field>
+      </div>
+      }
 
-    <mat-form-field appearance="outline" class="app-form-field">
-      <mat-label>Limite (R$)</mat-label>
-      <input matInput type="number" step="0.01" formControlName="limitValue" />
-    </mat-form-field>
-  </form>
-</mat-dialog-content>
+      <div class="field big">
+        <label for="bd-limit">Limite do mês</label>
+        <div class="money">
+          <span>R$</span>
+          <input id="bd-limit" type="number" step="0.01" min="0" inputmode="decimal" formControlName="limitValue" placeholder="0,00" />
+        </div>
+        @if (fieldError('limitValue')) {
+          <span class="err">Informe um valor maior que zero.</span>
+        }
+      </div>
 
-<mat-dialog-actions align="end">
-  <button mat-button (click)="close()">Cancelar</button>
-  <button mat-flat-button color="primary" (click)="submit()">Salvar</button>
-</mat-dialog-actions>
+      @if (history(); as h) {
+        <div class="hist">
+          <p>
+            Neste mês você gastou <strong class="num">{{ brl2(h.thisMonth) }}</strong> nesta categoria.
+            @if (h.average > 0) {
+              Nos últimos meses, a média foi <strong class="num">{{ brl(h.average) }}</strong>.
+            }
+          </p>
+          @if (h.average > 0) {
+            <button type="button" class="btn" (click)="useAverage()">Usar {{ brl(h.average) }}</button>
+          }
+        </div>
+      }
+    }
+  </div>
+
+  <footer class="dlg-foot">
+    <button type="button" class="btn" (click)="cancel()">Cancelar</button>
+    <button type="submit" class="btn btn-primary" [disabled]="saving() || (!editing && available().length === 0)">{{ editing ? 'Salvar' : 'Criar orçamento' }}</button>
+  </footer>
+</form>

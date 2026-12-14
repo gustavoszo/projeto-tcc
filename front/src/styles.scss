@@ -5,7 +5,7 @@ html {
     (
       color: (
         theme-type: light,
-        primary: mat.$violet-palette,
+        primary: mat.$azure-palette,
         tertiary: mat.$blue-palette,
       ),
       typography: Roboto,
@@ -59,4 +59,16 @@ body {
   text-align: center;
   padding: 48px 16px;
   opacity: 0.7;
+}
+
+// Diálogos e menus brancos (o tema violeta deixava a superfície com um tom rosado).
+.mat-mdc-dialog-container {
+  --mdc-dialog-container-color: #ffffff;
+  --mat-dialog-container-color: #ffffff;
+  --mdc-dialog-container-shape: 20px;
+  --mat-dialog-container-shape: 20px;
+}
+
+.mat-mdc-menu-panel {
+  --mat-menu-container-color: #ffffff;
 }

@@ -17,7 +17,7 @@ export const GOAL_ICONS: { name: string; label: string }[] = [
   { name: 'work', label: 'Trabalho' },
 ];
 
-export const GOAL_COLORS: string[] = ['#0071e3', '#248a3d', '#c25e00', '#d70015', '#8e44ad', '#00838f'];
+export const GOAL_COLORS: string[] = ['#0071e3', '#248a3d', '#c25e00', '#d70015', '#455a64', '#00838f'];
 
 export const defaultIcon = (g: Pick<Goal, 'type'>): string => (g.type === 'INVESTMENT' ? 'trending_up' : 'savings');
 export const defaultColor = (g: Pick<Goal, 'type'>): string => (g.type === 'INVESTMENT' ? '#248a3d' : '#0071e3');

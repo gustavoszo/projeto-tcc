@@ -1,7 +1,7 @@
 <div class="layout">
   <header class="layout__header">
     <div class="layout__brand">
-      <div class="layout__logo">TCC</div>
+      <img class="layout__logo" src="assets/logo.svg" alt="Finanças" width="34" height="34" />
       <div>
         <h1>Finanças</h1>
         <p>Personal Finance OS</p>
@@ -28,7 +28,7 @@
   <nav class="layout__dock">
     <a routerLink="/ledger" routerLinkActive="is-active" class="layout__dock-item">
       <mat-icon>receipt_long</mat-icon>
-      <span>Ledger</span>
+      <span>Lançamentos</span>
     </a>
     <a routerLink="/goals" routerLinkActive="is-active" class="layout__dock-item">
       <mat-icon>savings</mat-icon>
@@ -43,6 +43,12 @@
       <span>Assistente</span>
     </a>
   </nav>
+
+  @if (showFab()) {
+    <button class="layout__fab" type="button" aria-label="Novo lançamento" matTooltip="Novo lançamento" (click)="newTransaction()">
+      <mat-icon>add</mat-icon>
+    </button>
+  }
 
   <app-chat-bubble />
 </div>

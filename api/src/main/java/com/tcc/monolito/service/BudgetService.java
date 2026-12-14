@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.tcc.monolito.dto.BudgetRequestDto;
 import com.tcc.monolito.dto.BudgetResponseDto;
+import com.tcc.monolito.dto.BudgetUpdateDto;
 import com.tcc.monolito.entity.Budget;
 import com.tcc.monolito.entity.Category;
 import com.tcc.monolito.entity.User;
@@ -57,6 +58,16 @@ public class BudgetService {
         return budgets.stream()
             .map(this::toResponseDto)
             .toList();
+    }
+
+    /** Altera só o limite; categoria, mês e ano continuam os mesmos. */
+    public Budget update(Long id, BudgetUpdateDto dto, User currentUser) {
+        Budget budget = findById(id);
+        if (!budget.getUser().getId().equals(currentUser.getId())) {
+            throw new IllegalArgumentException("O orçamento não pertence ao usuário.");
+        }
+        budget.setLimitValue(dto.limitValue());
+        return budgetRepository.save(budget);
     }
 
     public void delete(Long id, User currentUser) {
