@@ -3,6 +3,13 @@ import { authGuard } from './core/guards/auth.guard';
 import { guestGuard } from './core/guards/guest.guard';
 
 export const routes: Routes = [
+  // Página inicial pública (apresentação do sistema). Quem já está logado vê "Abrir painel".
+  {
+    path: '',
+    pathMatch: 'full',
+    loadComponent: () => import('./features/home/home.component').then((m) => m.HomeComponent),
+    title: 'Finanças — controle financeiro pessoal',
+  },
   {
     path: '',
     canActivate: [guestGuard],

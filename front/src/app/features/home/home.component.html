@@ -1,0 +1,149 @@
+<div class="home">
+  <header class="home__header">
+    <a class="home__brand" routerLink="/" aria-label="Finanças">
+      <img src="assets/logo.svg" alt="" width="34" height="34" />
+      <span>
+        <strong>Finanças</strong>
+        <small>Personal Finance OS</small>
+      </span>
+    </a>
+
+    <nav class="home__nav" aria-label="Seções">
+      <button type="button" (click)="scrollTo('recursos')">Recursos</button>
+      <button type="button" (click)="scrollTo('como-funciona')">Como funciona</button>
+      <button type="button" (click)="scrollTo('ia')">Assistente</button>
+      <button type="button" (click)="scrollTo('seguranca')">Segurança</button>
+    </nav>
+
+    <div class="home__actions">
+      @if (auth.isAuthenticated()) {
+        <a mat-flat-button routerLink="/ledger" class="home__pill home__pill--dark">Abrir painel</a>
+      } @else {
+        <a mat-button routerLink="/login" class="home__login">Entrar</a>
+        <a mat-flat-button routerLink="/register" class="home__pill home__pill--dark">Criar conta</a>
+      }
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="home__hero">
+      <div class="home__hero-text">
+        <p class="home__eyebrow">Controle financeiro pessoal</p>
+        <h1>Suas finanças, em um só lugar.</h1>
+        <p class="home__lead">
+          Registre o que entra e o que sai, parcele compras no cartão, automatize contas que se repetem
+          e guarde dinheiro em metas. Tudo com saldo e gráficos sempre atualizados.
+        </p>
+        <div class="home__cta">
+          @if (auth.isAuthenticated()) {
+            <a mat-flat-button routerLink="/ledger" class="home__pill home__pill--dark home__pill--lg">Abrir painel</a>
+          } @else {
+            <a mat-flat-button routerLink="/register" class="home__pill home__pill--dark home__pill--lg">Criar conta grátis</a>
+            <a mat-stroked-button routerLink="/login" class="home__pill home__pill--lg">Já tenho conta</a>
+          }
+        </div>
+      </div>
+
+      <!-- Prévia ilustrativa (valores de exemplo) -->
+      <div class="home__preview" aria-hidden="true">
+        <div class="home__preview-card">
+          <p class="home__preview-label">Saldo disponível</p>
+          <p class="home__preview-value">R$ 5.372,10</p>
+          <div class="home__preview-row">
+            <span>Receitas</span><strong class="is-income">R$ 5.200,00</strong>
+          </div>
+          <div class="home__preview-row">
+            <span>Despesas</span><strong>R$ 2.180,40</strong>
+          </div>
+          <div class="home__preview-row">
+            <span>Guardado em metas</span><strong>R$ 6.700,00</strong>
+          </div>
+          <div class="home__preview-bar"><span style="width: 62%"></span></div>
+          <p class="home__preview-foot">Meta "Reserva de emergência": 62%</p>
+        </div>
+        <p class="home__preview-note">Valores de exemplo</p>
+      </div>
+    </section>
+
+    <!-- Recursos -->
+    <section id="recursos" class="home__section">
+      <h2>Tudo o que você precisa para organizar o dinheiro</h2>
+      <p class="home__section-lead">Um sistema financeiro de verdade: o cálculo do saldo, das parcelas e das metas é feito pela própria aplicação.</p>
+
+      <div class="home__grid">
+        @for (f of features; track f.title) {
+          <article class="home__card">
+            <mat-icon>{{ f.icon }}</mat-icon>
+            <h3>{{ f.title }}</h3>
+            <p>{{ f.text }}</p>
+          </article>
+        }
+      </div>
+    </section>
+
+    <!-- Como funciona -->
+    <section id="como-funciona" class="home__section">
+      <h2>Como funciona</h2>
+      <ol class="home__steps">
+        @for (s of steps; track s.title; let i = $index) {
+          <li class="home__card">
+            <span class="home__step-number">{{ i + 1 }}</span>
+            <h3>{{ s.title }}</h3>
+            <p>{{ s.text }}</p>
+          </li>
+        }
+      </ol>
+    </section>
+
+    <!-- IA -->
+    <section id="ia" class="home__section home__split">
+      <div>
+        <h2>Um assistente de IA como apoio</h2>
+        <p class="home__section-lead home__section-lead--left">
+          A inteligência artificial não substitui o sistema: ela complementa.
+          Os números vêm sempre dos seus lançamentos, e a IA ajuda a interpretá-los.
+        </p>
+      </div>
+      <ul class="home__list">
+        <li><mat-icon>check_circle</mat-icon><span>Análise do mês com nível de risco e gastos fora do padrão.</span></li>
+        <li><mat-icon>check_circle</mat-icon><span>Chat para tirar dúvidas sobre as suas próprias finanças.</span></li>
+        <li><mat-icon>check_circle</mat-icon><span>Se o assistente estiver indisponível, uma análise por regras assume.</span></li>
+        <li><mat-icon>check_circle</mat-icon><span>Caráter orientativo: não é aconselhamento financeiro.</span></li>
+      </ul>
+    </section>
+
+    <!-- Segurança -->
+    <section id="seguranca" class="home__section home__split">
+      <div>
+        <h2>Seus dados protegidos</h2>
+        <p class="home__section-lead home__section-lead--left">
+          Pensado para a LGPD: você controla o que está guardado e pode levar ou apagar tudo.
+        </p>
+      </div>
+      <ul class="home__list">
+        <li><mat-icon>lock</mat-icon><span>Descrições dos lançamentos e conversas gravadas com criptografia.</span></li>
+        <li><mat-icon>vpn_key</mat-icon><span>Acesso por login com sessão autenticada.</span></li>
+        <li><mat-icon>download</mat-icon><span>Exportação dos seus dados quando quiser.</span></li>
+        <li><mat-icon>delete_forever</mat-icon><span>Exclusão definitiva da conta e de todos os registros.</span></li>
+      </ul>
+    </section>
+
+    <!-- CTA final -->
+    <section class="home__final">
+      <h2>Comece a organizar suas finanças hoje</h2>
+      @if (auth.isAuthenticated()) {
+        <a mat-flat-button routerLink="/ledger" class="home__pill home__pill--dark home__pill--lg">Abrir painel</a>
+      } @else {
+        <div class="home__cta home__cta--center">
+          <a mat-flat-button routerLink="/register" class="home__pill home__pill--dark home__pill--lg">Criar conta grátis</a>
+          <a mat-stroked-button routerLink="/login" class="home__pill home__pill--lg">Entrar</a>
+        </div>
+      }
+    </section>
+  </main>
+
+  <footer class="home__footer">
+    <span>Finanças · Projeto de TCC em Sistemas de Informação</span>
+  </footer>
+</div>
