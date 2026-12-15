@@ -44,7 +44,7 @@ export class AuthService {
   logout(): void {
     localStorage.removeItem(TOKEN_STORAGE_KEY);
     this.tokenSignal.set(null);
-    this.router.navigate(['/login']);
+    this.router.navigate(['/']);
   }
 
   getToken(): string | null {
