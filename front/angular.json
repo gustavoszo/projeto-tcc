@@ -56,7 +56,10 @@
           "builder": "@angular-devkit/build-angular:dev-server",
           "configurations": {
             "production": { "buildTarget": "tcc-frontend:build:production" },
-            "development": { "buildTarget": "tcc-frontend:build:development" }
+            "development": {
+              "buildTarget": "tcc-frontend:build:development",
+              "proxyConfig": "proxy.conf.json"
+            }
           },
           "defaultConfiguration": "development"
         },

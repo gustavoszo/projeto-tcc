@@ -1,5 +1,6 @@
 export const environment = {
   production: true,
-  // Ajuste para a URL da API em produção antes de publicar
+  // Mesma origem: em produção o /api é repassado para a API pelo Vercel (vercel.json)
+  // ou pelo nginx (nginx.conf, no Docker) — sem CORS e sem chamada HTTP direta de página HTTPS.
   apiUrl: '/api/v1',
 };

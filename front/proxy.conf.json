@@ -1,0 +1,8 @@
+{
+  "/api": {
+    "target": "http://ecs-alb-1223145252.us-east-2.elb.amazonaws.com",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "info"
+  }
+}

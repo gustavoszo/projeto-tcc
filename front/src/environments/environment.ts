@@ -1,5 +1,6 @@
 export const environment = {
   production: false,
-  // URL base da API Spring Boot (perfil de desenvolvimento local)
-  apiUrl: 'http://localhost:8080/api/v1',
+  // Mesma origem: o `ng serve` repassa /api para a API via proxy (ver proxy.conf.json),
+  // o que evita problemas de CORS e de HTTP x HTTPS ao usar a API na AWS.
+  apiUrl: '/api/v1',
 };
