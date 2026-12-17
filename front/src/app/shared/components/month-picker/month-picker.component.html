@@ -1,0 +1,12 @@
+<div class="months" role="group" aria-label="Mês">
+  <button type="button" class="arrow" aria-label="Mês anterior" [disabled]="!canPrev()" (click)="prev()">
+    <mat-icon>chevron_left</mat-icon>
+  </button>
+  <span class="month-name" aria-live="polite">{{ label() }}</span>
+  <button type="button" class="arrow" aria-label="Próximo mês" [disabled]="!canNext()" (click)="next()">
+    <mat-icon>chevron_right</mat-icon>
+  </button>
+  @if (!isCurrentMonth()) {
+    <button type="button" class="btn today" (click)="today()">Hoje</button>
+  }
+</div>

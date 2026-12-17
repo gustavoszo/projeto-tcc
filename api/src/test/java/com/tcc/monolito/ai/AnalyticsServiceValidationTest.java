@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 class AnalyticsServiceValidationTest {
 
     private final FinancialContext ctx = new FinancialContext("2026-11", new BigDecimal("1000"), new BigDecimal("300"),
-        new BigDecimal("700"), BigDecimal.ZERO, 30, List.of(), List.of(),
+        new BigDecimal("700"), BigDecimal.ZERO, BigDecimal.ZERO, 30, List.of(), List.of(),
         List.of(new FinancialContext.LancamentoResumo(1L, LocalDate.now(), "Salário", "RECEITA", new BigDecimal("1000")),
                 new FinancialContext.LancamentoResumo(2L, LocalDate.now(), "Lazer", "DESPESA", new BigDecimal("300"))));
 

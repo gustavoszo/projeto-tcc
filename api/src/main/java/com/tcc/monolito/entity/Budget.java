@@ -44,7 +44,6 @@ public class Budget {
     @Column(nullable = false)
     private Integer year;
 
-    // AINDA NÃO IMPLEMENTADO nesta conversa: BudgetService/BudgetController.
-    // Combinamos que o "gasto atual" não é campo persistido — é calculado
-    // agregando Transaction por user+category+mês/ano (ver SUM na consulta).
+    // O "gasto atual" não é persistido: é calculado somando as transações do
+    // usuário na categoria e no mês (ver BudgetService).
 }

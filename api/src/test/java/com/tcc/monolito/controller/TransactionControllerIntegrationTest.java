@@ -81,7 +81,7 @@ class TransactionControllerIntegrationTest extends IntegrationTestBase {
 
         JsonNode listaOutro = body(mvc.perform(auth(get(API + "/transactions"), outro)).andExpect(status().isOk()));
         assertThat(listaOutro.size()).isZero();
-        mvc.perform(auth(delete(API + "/transactions/" + id), outro)).andExpect(status().isBadRequest());
+        mvc.perform(auth(delete(API + "/transactions/" + id), outro)).andExpect(status().isNotFound());
     }
 
     @Test

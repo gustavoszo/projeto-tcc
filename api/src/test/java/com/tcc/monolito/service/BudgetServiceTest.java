@@ -39,6 +39,12 @@ class BudgetServiceTest {
     @Mock
     private CategoryService categoryService;
 
+    @Mock
+    private com.tcc.monolito.repository.BudgetPeriodRepository periodRepository;
+
+    @Mock
+    private com.tcc.monolito.repository.UserRepository userRepository;
+
     @InjectMocks
     private BudgetService budgetService;
 
@@ -46,10 +52,11 @@ class BudgetServiceTest {
 
     @Test
     void save_deveCriarOrcamentoParaCategoriaDoUsuario() {
-        Category category = Category.builder().id(10L).user(currentUser).name("Alimentação").build();
+        Category category = Category.builder().id(10L).user(currentUser).name("Alimentação").type(com.tcc.monolito.enums.CategoryType.EXPENSE).build();
         BudgetRequestDto dto = new BudgetRequestDto(10L, new BigDecimal("500"), 9, 2026);
 
         when(categoryService.findById(10L)).thenReturn(category);
+        when(periodRepository.existsByUserIdAndMonthAndYear(1L, 9, 2026)).thenReturn(true);
         when(budgetRepository.save(any(Budget.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         Budget result = budgetService.save(dto, currentUser);
@@ -70,8 +77,34 @@ class BudgetServiceTest {
         when(categoryService.findById(10L)).thenReturn(category);
 
         assertThatThrownBy(() -> budgetService.save(dto, currentUser))
-            .isInstanceOf(IllegalArgumentException.class);
+            .isInstanceOf(jakarta.persistence.EntityNotFoundException.class);
 
+        verify(budgetRepository, never()).save(any());
+    }
+
+    @Test
+    void save_deveRecusarCategoriaDeReceita() {
+        Category receita = Category.builder().id(11L).user(currentUser).name("Salário")
+            .type(com.tcc.monolito.enums.CategoryType.INCOME).build();
+        when(categoryService.findById(11L)).thenReturn(receita);
+
+        assertThatThrownBy(() -> budgetService.save(new BudgetRequestDto(11L, new BigDecimal("500"), 9, 2026), currentUser))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("despesa");
+        verify(budgetRepository, never()).save(any());
+    }
+
+    @Test
+    void save_deveRecusarOrcamentoDuplicado() {
+        Category category = Category.builder().id(10L).user(currentUser).name("Alimentação")
+            .type(com.tcc.monolito.enums.CategoryType.EXPENSE).build();
+        when(categoryService.findById(10L)).thenReturn(category);
+        when(periodRepository.existsByUserIdAndMonthAndYear(1L, 9, 2026)).thenReturn(true);
+        when(budgetRepository.findByUserIdAndCategoryIdAndMonthAndYear(1L, 10L, 9, 2026))
+            .thenReturn(Optional.of(Budget.builder().id(5L).build()));
+
+        assertThatThrownBy(() -> budgetService.save(new BudgetRequestDto(10L, new BigDecimal("500"), 9, 2026), currentUser))
+            .isInstanceOf(com.tcc.monolito.exception.ConflictException.class);
         verify(budgetRepository, never()).save(any());
     }
 
@@ -95,6 +128,7 @@ class BudgetServiceTest {
             .year(2026)
             .build();
 
+        when(periodRepository.existsByUserIdAndMonthAndYear(1L, 9, 2026)).thenReturn(true);
         when(budgetRepository.findByUserIdAndMonthAndYear(currentUser.getId(), 9, 2026)).thenReturn(List.of(budget));
         when(transactionRepository.sumValueByUserAndCategoryAndPeriod(currentUser.getId(), 10L, 9, 2026))
             .thenReturn(new BigDecimal("150.50"));
@@ -111,12 +145,14 @@ class BudgetServiceTest {
 
     @Test
     void delete_deveRemover_quandoOrcamentoEhDoUsuario() {
-        Budget budget = Budget.builder().id(1L).user(currentUser).build();
+        Category cat = Category.builder().id(10L).build();
+        Budget budget = Budget.builder().id(1L).user(currentUser).category(cat).month(9).year(2026).build();
         when(budgetRepository.findById(1L)).thenReturn(Optional.of(budget));
+        when(budgetRepository.findFromPeriod(1L, 10L, 9, 2026)).thenReturn(List.of(budget));
 
         budgetService.delete(1L, currentUser);
 
-        verify(budgetRepository).delete(budget);
+        verify(budgetRepository).deleteAll(List.of(budget));
     }
 
     @Test
@@ -126,8 +162,8 @@ class BudgetServiceTest {
         when(budgetRepository.findById(1L)).thenReturn(Optional.of(budget));
 
         assertThatThrownBy(() -> budgetService.delete(1L, currentUser))
-            .isInstanceOf(IllegalArgumentException.class);
+            .isInstanceOf(jakarta.persistence.EntityNotFoundException.class);
 
-        verify(budgetRepository, never()).delete(any());
+        verify(budgetRepository, never()).deleteAll(any());
     }
 }

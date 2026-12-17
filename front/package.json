@@ -7,7 +7,8 @@
     "start:local": "ng serve --proxy-config proxy.local.json",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "backtest": "esbuild backtest/backtest.ts --bundle --platform=node --format=esm --outfile=backtest/.backtest.mjs --log-level=warning && node backtest/.backtest.mjs"
   },
   "private": true,
   "dependencies": {

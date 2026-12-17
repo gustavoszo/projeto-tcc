@@ -19,6 +19,7 @@ import com.tcc.monolito.entity.User;
 import com.tcc.monolito.enums.TransactionType;
 import com.tcc.monolito.repository.TransactionRepository;
 import com.tcc.monolito.service.BudgetService;
+import com.tcc.monolito.service.GoalService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -36,6 +37,7 @@ public class FinancialContextService {
 
     private final TransactionRepository transactionRepository;
     private final BudgetService budgetService;
+    private final GoalService goalService;
 
     @Transactional(readOnly = true)
     public FinancialContext build(User user, YearMonth month) {
@@ -46,12 +48,13 @@ public class FinancialContextService {
         List<Transaction> doMes = transactionRepository.findByUserIdAndDateBetweenOrderByDateAsc(user.getId(), inicio, fim);
         List<Transaction> historico = transactionRepository.findByUserIdAndDateBetweenOrderByDateAsc(
             user.getId(), inicioHistorico, inicio.minusDays(1));
-        List<Transaction> ateOFimDoMes = transactionRepository.findByUserIdAndDateBetweenOrderByDateAsc(
-            user.getId(), LocalDate.of(1900, 1, 1), fim);
 
         BigDecimal receitas = soma(doMes, TransactionType.INCOME);
         BigDecimal despesas = soma(doMes, TransactionType.EXPENSE);
-        BigDecimal saldoAcumulado = soma(ateOFimDoMes, TransactionType.INCOME).subtract(soma(ateOFimDoMes, TransactionType.EXPENSE));
+        // Mesma regra da tela de Lançamentos e das metas: só o que já aconteceu
+        // (parcelas futuras ficam de fora) e descontando o que está guardado.
+        BigDecimal saldoDisponivel = goalService.availableBalance(user.getId());
+        BigDecimal guardadoEmMetas = goalService.totalSaved(user.getId());
 
         Integer comprometimento = receitas.signum() > 0
             ? despesas.multiply(BigDecimal.valueOf(100)).divide(receitas, 0, RoundingMode.HALF_UP).intValue()
@@ -62,7 +65,8 @@ public class FinancialContextService {
             receitas,
             despesas,
             receitas.subtract(despesas),
-            saldoAcumulado,
+            saldoDisponivel,
+            guardadoEmMetas,
             comprometimento,
             porCategoria(doMes, historico),
             orcamentos(user, month),

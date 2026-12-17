@@ -56,6 +56,28 @@ class AnalyticsControllerIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void insights_repetidoSemMudancas_chamaALLMUmaVez_eRefazAposNovoLancamento() throws Exception {
+        String token = registerAndLogin();
+        long salario = createCategory(token, "Salário Z", "INCOME");
+        long mercado = createCategory(token, "Mercado Z", "EXPENSE");
+        createTransaction(token, salario, "Salário", "3000");
+        createTransaction(token, mercado, "Compras", "750");
+        when(aiClient.structured(anyString(), anyString(), eq(AnalysisResult.class))).thenReturn(new AnalysisResult(
+            AnalysisResult.NivelRisco.BAIXO, "Ok.", List.of(), List.of()));
+
+        for (int i = 0; i < 3; i++) {
+            mvc.perform(auth(get(API + "/analytics/insights"), token)).andExpect(status().isOk());
+        }
+        org.mockito.Mockito.verify(aiClient, org.mockito.Mockito.times(1))
+            .structured(anyString(), anyString(), eq(AnalysisResult.class));
+
+        createTransaction(token, mercado, "Mais compras", "50");
+        mvc.perform(auth(get(API + "/analytics/insights"), token)).andExpect(status().isOk());
+        org.mockito.Mockito.verify(aiClient, org.mockito.Mockito.times(2))
+            .structured(anyString(), anyString(), eq(AnalysisResult.class));
+    }
+
+    @Test
     void insights_semIA_usaRegrasDeContingencia() throws Exception {
         String token = registerAndLogin();
         long salario = createCategory(token, "Salário Z", "INCOME");

@@ -1,10 +1,13 @@
-import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 import { NotificationService } from '../services/notification.service';
 import { ApiError } from '../models/api-error.model';
+
+/** Requisições opcionais (ex.: sugestão de categoria): se falharem, a tela segue sem avisar o usuário. */
+export const SILENT_ERRORS = new HttpContextToken<boolean>(() => false);
 
 /**
  * Tratamento centralizado de erros HTTP:
@@ -19,6 +22,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(req).pipe(
     catchError((error: unknown) => {
+      if (req.context.get(SILENT_ERRORS)) return throwError(() => error);
       if (error instanceof HttpErrorResponse) {
         const isAuthEndpoint = req.url.includes('/auth/login') || req.url.includes('/auth/register');
 

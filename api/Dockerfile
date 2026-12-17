@@ -22,6 +22,7 @@ USER appuser
 
 # Porta da API (mesma do docker-compose e do target group do Load Balancer)
 ENV SERVER_PORT=8080
+ENV TZ=America/Sao_Paulo
 # A JVM usa até 75% da memória do contêiner (ex.: ~768 MB numa task de 1 GB)
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
 EXPOSE 8080

@@ -11,7 +11,7 @@ public class CheckController {
 
     @GetMapping("/check")
     public String check() {
-        return "API is running! Received param";
+        return "API is running!";
     }
     
     @GetMapping("/")

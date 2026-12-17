@@ -1,7 +1,9 @@
-import { AfterViewInit, Component, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnInit, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { Router } from '@angular/router';
 import { Chart, ChartConfiguration, ChartType, Plugin } from 'chart.js/auto';
 import { ChartComponent } from '../../shared/components/chart/chart.component';
+import { MonthPickerComponent } from '../../shared/components/month-picker/month-picker.component';
 import { FinanceStoreService } from '../../core/services/finance-store.service';
 import { InsightsService } from '../../core/services/insights.service';
 import { InsightsResponse } from '../../core/models/insights.model';
@@ -120,7 +122,7 @@ type TabKey = 'mes' | 'futuro' | 'habitos' | 'planejar';
 @Component({
   selector: 'app-analytics',
   standalone: true,
-  imports: [ChartComponent, CountUpDirective],
+  imports: [ChartComponent, CountUpDirective, MonthPickerComponent],
   templateUrl: './analytics.component.html',
   styleUrl: './analytics.component.scss',
 })
@@ -179,7 +181,8 @@ export class AnalyticsComponent implements OnInit, AfterViewInit {
   loadInsights(): void {
     this.insightsLoading.set(true);
     this.insightsError.set(false);
-    this.insightsService.getInsights(this.store.currentMonth, this.store.currentYear).subscribe({
+    this.insightsSub?.unsubscribe();
+    this.insightsSub = this.insightsService.getInsights(this.store.selectedMonthNumber(), this.store.selectedYear()).subscribe({
       next: (r) => {
         this.insights.set(r);
         this.insightsLoading.set(false);
@@ -191,18 +194,40 @@ export class AnalyticsComponent implements OnInit, AfterViewInit {
     });
   }
 
+  private insightsSub?: Subscription;
+
+  constructor() {
+    // Ao trocar de mês (aqui ou em Lançamentos) o resumo da IA é pedido de novo; meses futuros não têm o que resumir.
+    effect(() => {
+      const ym = this.store.selectedMonth();
+      untracked(() => {
+        this.insights.set(null);
+        if (ym > this.store.today.slice(0, 7)) {
+          this.insightsSub?.unsubscribe();
+          this.insightsLoading.set(false);
+          return;
+        }
+        this.loadInsights();
+      });
+    });
+  }
+
   ngOnInit(): void {
-    this.loadInsights();
     if (this.store.categories().length === 0 && this.store.transactions().length === 0) {
       this.store.loadAll();
     }
   }
 
   // ---- Cabeçalho ----
-  readonly monthTitle = `${MONTH_NAMES[this.store.currentMonth - 1][0].toUpperCase()}${MONTH_NAMES[this.store.currentMonth - 1].slice(1)} ${this.store.currentYear}`;
-  readonly updatedLabel = `Atualizado hoje, ${Number(this.store.today.slice(8, 10))} de ${MONTH_NAMES[Number(this.store.today.slice(5, 7)) - 1]}`;
+  readonly updatedLabel = computed(() =>
+    this.store.isCurrentMonth()
+      ? `Atualizado hoje, ${Number(this.store.today.slice(8, 10))} de ${MONTH_NAMES[Number(this.store.today.slice(5, 7)) - 1]}`
+      : `Mês fechado em ${fmtDate(this.store.refDate())}`
+  );
 
-  private readonly nowKey = this.store.currentYear * 12 + (this.store.currentMonth - 1);
+  /** Mês real de hoje (base das projeções) e mês escolhido no seletor (base das análises do mês). */
+  private readonly nowKey = Number(this.store.today.slice(0, 4)) * 12 + (Number(this.store.today.slice(5, 7)) - 1);
+  private readonly viewKey = computed(() => this.store.selectedYear() * 12 + (this.store.selectedMonthNumber() - 1));
 
   private monthKey(isoDate: string): number {
     const [y, m] = isoDate.split('-').map(Number);
@@ -224,19 +249,19 @@ export class AnalyticsComponent implements OnInit, AfterViewInit {
   );
 
   readonly pace = computed(() =>
-    budgetPace({ budgets: this.store.budgets(), transactions: this.store.transactions(), today: this.store.today })
+    budgetPace({ budgets: this.store.budgets(), transactions: this.store.transactions(), today: this.store.refDate() })
   );
 
   readonly anomaly = computed(() =>
-    robustAnomalies({ transactions: this.store.transactions(), categories: this.store.categories(), today: this.store.today })
+    robustAnomalies({ transactions: this.store.transactions(), categories: this.store.categories(), today: this.store.refDate() })
   );
 
   readonly variance = computed(() =>
-    monthVariance({ transactions: this.store.transactions(), categories: this.store.categories(), today: this.store.today })
+    monthVariance({ transactions: this.store.transactions(), categories: this.store.categories(), today: this.store.refDate() })
   );
 
   readonly repeated = computed(() =>
-    detectRepeated({ transactions: this.store.transactions(), categories: this.store.categories(), today: this.store.today })
+    detectRepeated({ transactions: this.store.transactions(), categories: this.store.categories(), today: this.store.refDate() })
   );
 
   readonly goalSim = computed(() =>
@@ -251,19 +276,19 @@ export class AnalyticsComponent implements OnInit, AfterViewInit {
       goals: this.store.goals(),
       balance: this.store.balance(),
       today: this.store.today,
-      monthRisk: this.insights()?.analise.risco ?? null,
-      monthIncome: this.insights()?.contexto?.receitasDoMes ?? null,
+      monthRisk: this.store.isCurrentMonth() ? (this.insights()?.analise.risco ?? null) : null,
+      monthIncome: this.store.isCurrentMonth() ? (this.insights()?.contexto?.receitasDoMes ?? null) : null,
     })
   );
 
-  readonly patterns = computed(() => spendingPatterns({ transactions: this.store.transactions(), today: this.store.today }));
+  readonly patterns = computed(() => spendingPatterns({ transactions: this.store.transactions(), today: this.store.refDate() }));
 
   readonly suggestions = computed(() =>
     suggestBudgets({
       transactions: this.store.transactions(),
       categories: this.store.categories(),
       budgets: this.store.budgets(),
-      today: this.store.today,
+      today: this.store.refDate(),
     })
   );
 
@@ -350,7 +375,8 @@ export class AnalyticsComponent implements OnInit, AfterViewInit {
 
   readonly varianceChartData = computed<ChartConfiguration['data']>(() => {
     const v = this.variance();
-    const prevKey = this.nowKey - 1;
+    const viewKey = this.viewKey();
+    const prevKey = viewKey - 1;
     const labels: string[] = [MONTH_SHORT[prevKey % 12][0].toUpperCase() + MONTH_NAMES[prevKey % 12].slice(1)];
     const bars: [number, number][] = [[0, v.prevTotal]];
     const colors: string[] = [C.text];
@@ -363,7 +389,7 @@ export class AnalyticsComponent implements OnInit, AfterViewInit {
     };
     for (const i of v.items) push(i.name, i.delta);
     if (Math.abs(v.others) >= 0.5) push('Outras', v.others);
-    labels.push(MONTH_NAMES[this.nowKey % 12][0].toUpperCase() + MONTH_NAMES[this.nowKey % 12].slice(1));
+    labels.push(MONTH_NAMES[viewKey % 12][0].toUpperCase() + MONTH_NAMES[viewKey % 12].slice(1));
     bars.push([0, v.curTotal]);
     colors.push(C.text);
     return { labels, datasets: [{ data: bars, backgroundColor: colors, borderRadius: 4, maxBarThickness: 44 }] };
@@ -407,7 +433,7 @@ export class AnalyticsComponent implements OnInit, AfterViewInit {
 
   // Para onde foi o dinheiro este mês
   private readonly monthExpenses = computed(() =>
-    this.store.postedTransactions().filter((t) => t.type === 'EXPENSE' && this.monthKey(t.date) === this.nowKey)
+    this.store.postedTransactions().filter((t) => t.type === 'EXPENSE' && this.monthKey(t.date) === this.viewKey())
   );
 
   readonly categoryEntries = computed(() => {
@@ -711,7 +737,7 @@ export class AnalyticsComponent implements OnInit, AfterViewInit {
 
   createSuggestedBudget(item: BudgetSuggestion): void {
     this.store.createBudget(
-      { categoryId: item.categoryId, limitValue: item.suggested, month: this.store.currentMonth, year: this.store.currentYear },
+      { categoryId: item.categoryId, limitValue: item.suggested, month: this.store.selectedMonthNumber(), year: this.store.selectedYear() },
       () => undefined
     );
   }

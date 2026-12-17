@@ -14,7 +14,10 @@ public record FinancialContext(
     BigDecimal receitasDoMes,
     BigDecimal despesasDoMes,
     BigDecimal saldoDoMes,
-    BigDecimal saldoAcumulado,
+    /** Saldo disponível hoje: receitas − despesas até hoje − valor guardado em metas (mesma regra da tela). */
+    BigDecimal saldoDisponivel,
+    /** Total guardado em metas e investimentos. */
+    BigDecimal guardadoEmMetas,
     Integer comprometimentoPercentual,
     List<CategoriaResumo> despesasPorCategoria,
     List<OrcamentoResumo> orcamentos,

@@ -1,7 +1,7 @@
 <form class="dlg" [formGroup]="form" (ngSubmit)="submit()">
   <header class="dlg-head">
     <h2>{{ editing ? 'Editar orçamento' : 'Novo orçamento' }}</h2>
-    <p>{{ editing ? budget!.categoryName + ': mude o limite de ' + monthName + '.' : 'Um limite de gasto para ' + monthName + '. Você acompanha se o mês vai fechar dentro dele.' }}</p>
+    <p>{{ editing ? budget!.categoryName + ': mude o limite de ' + monthName + ' em diante. Meses anteriores não mudam.' : 'Um limite de gasto a partir de ' + monthName + '. Ele se repete nos meses seguintes até você mudar ou excluir.' }}</p>
   </header>
 
   <div class="dlg-body">

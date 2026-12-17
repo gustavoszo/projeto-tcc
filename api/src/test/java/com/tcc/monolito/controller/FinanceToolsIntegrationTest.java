@@ -52,6 +52,26 @@ class FinanceToolsIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void resumo_saldoDisponivelDescontaOQueEstaGuardadoEmMetas() throws Exception {
+        String token = registerAndLogin();
+        long receita = createCategory(token, "Salario teste", "INCOME");
+        createTransaction(token, receita, "Salário", "1000");
+        long meta = body(mvc.perform(auth(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .post(API + "/goals"), token)
+                .content(json.writeValueAsString(Map.of("name", "Reserva", "type", "GOAL", "targetValue", "500"))))
+            .andExpect(status().isCreated())).get("id").asLong();
+        mvc.perform(auth(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .post(API + "/goals/" + meta + "/deposit"), token)
+                .content(json.writeValueAsString(Map.of("amount", "300"))))
+            .andExpect(status().isOk());
+
+        var resumo = tools.consultarResumoFinanceiro(null, contextFor(token, new ArrayList<>()));
+
+        assertThat(resumo.guardadoEmMetas()).isEqualByComparingTo("300");
+        assertThat(resumo.saldoDisponivel()).isEqualByComparingTo("700");
+    }
+
+    @Test
     void registrarLancamento_rejeitaValoresEDatasInvalidos() throws Exception {
         String token = registerAndLogin();
         ToolContext ctx = contextFor(token, new ArrayList<>());

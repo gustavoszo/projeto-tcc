@@ -1,8 +1,9 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { SILENT_ERRORS } from '../interceptors/error.interceptor';
 import { environment } from '../../../environments/environment';
-import { InsightsResponse } from '../models/insights.model';
+import { CategorySuggestion, InsightsResponse } from '../models/insights.model';
 
 @Injectable({ providedIn: 'root' })
 export class InsightsService {
@@ -12,5 +13,14 @@ export class InsightsService {
   /** Classificação de risco e despesas fora do padrão do mês (módulo analítico de IA). */
   getInsights(month: number, year: number): Observable<InsightsResponse> {
     return this.http.get<InsightsResponse>(`${this.baseUrl}/insights`, { params: { month, year } });
+  }
+
+  /** Sugere a categoria de um lançamento pela descrição (IA); falhas não geram aviso na tela. */
+  suggestCategory(description: string): Observable<CategorySuggestion> {
+    return this.http.post<CategorySuggestion>(
+      `${this.baseUrl}/categorize`,
+      { description },
+      { context: new HttpContext().set(SILENT_ERRORS, true) }
+    );
   }
 }

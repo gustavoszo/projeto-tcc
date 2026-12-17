@@ -33,6 +33,7 @@ public class AccountService {
     private final GoalRepository goalRepository;
     private final RecurringTransactionRepository recurringRepository;
     private final BudgetRepository budgetRepository;
+    private final com.tcc.monolito.repository.BudgetPeriodRepository budgetPeriodRepository;
     private final CategoryRepository categoryRepository;
     private final ChatConversationRepository conversationRepository;
     private final ChatMessageRepository messageRepository;
@@ -76,6 +77,7 @@ public class AccountService {
         goalRepository.deleteAllByUserId(id);
         transactionRepository.deleteAllByUserId(id);
         budgetRepository.deleteAllByUserId(id);
+        budgetPeriodRepository.deleteAllByUserId(id);
         budgetRepository.deleteAllByCategoryOwner(id);
         categoryRepository.deleteAllByUserId(id);
         userRepository.deleteById(id);

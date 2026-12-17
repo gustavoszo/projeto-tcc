@@ -45,7 +45,7 @@ public class JwtAuthorizationFilter extends OncePerRequestFilter {
             toAuthentication(request, username);
         } catch (UsernameNotFoundException e) {
             // Token válido de um usuário que excluiu a conta: segue sem
-            // autenticação e a rota protegida responde 401 (antes dava 500).
+            // autenticação e a rota protegida responde 401.
             SecurityContextHolder.clearContext();
         }
         filterChain.doFilter(request, response);

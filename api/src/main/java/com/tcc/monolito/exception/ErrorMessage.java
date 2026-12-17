@@ -44,7 +44,7 @@ public class ErrorMessage {
     }
 
     private void addError(BindingResult result) {
-        // Antes o mapa era recriado a cada campo e só o último erro aparecia.
+        // Um mapa só para todos os campos inválidos da requisição.
         errors = new HashMap<>();
         for (FieldError fieldError : result.getFieldErrors()) {
             errors.put(fieldError.getField(), fieldError.getDefaultMessage());

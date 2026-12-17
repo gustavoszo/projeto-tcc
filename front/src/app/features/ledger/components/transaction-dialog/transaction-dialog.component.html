@@ -25,7 +25,7 @@
 
   <div class="field">
     <label for="tx-desc">Descrição</label>
-    <input id="tx-desc" type="text" formControlName="description" maxlength="120" placeholder="Ex.: Mercado, Salário, Aluguel" />
+    <input id="tx-desc" type="text" formControlName="description" maxlength="120" (blur)="onDescriptionBlur()" placeholder="Ex.: Mercado, Salário, Aluguel" />
     @if (fieldError('description')) {
       <span class="err">Descreva o lançamento.</span>
     }
@@ -40,6 +40,11 @@
           <option [ngValue]="c.id">{{ c.name }}</option>
         }
       </select>
+      @if (suggesting()) {
+        <span class="hint">Sugerindo categoria…</span>
+      } @else if (suggestedId() !== null) {
+        <span class="hint">Sugerida pela IA pela descrição. Confira e troque se preferir.</span>
+      }
       @if (fieldError('categoryId')) {
         <span class="err">Escolha uma categoria.</span>
       }

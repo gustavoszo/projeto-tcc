@@ -80,7 +80,7 @@ public class RecurringTransactionService {
         RecurringTransaction r = recurringRepository.findById(id)
             .orElseThrow(() -> new EntityNotFoundException("Recorrência não encontrada"));
         if (!r.getUser().getId().equals(currentUser.getId())) {
-            throw new IllegalArgumentException("A recorrência não pertence ao usuário.");
+            throw new EntityNotFoundException("Recorrência não encontrada");
         }
         r.setActive(false);
         recurringRepository.save(r);

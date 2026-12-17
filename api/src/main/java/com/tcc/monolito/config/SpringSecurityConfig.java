@@ -55,6 +55,9 @@ public class SpringSecurityConfig {
                 // Health check do Application Load Balancer (sem token)
                  .requestMatchers(HttpMethod.GET, "/", "/check").permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                // Página de erro do contêiner: sem isso, um erro interno (500) é reescrito como 401
+                // e o front desloga o usuário em vez de mostrar o erro.
+                .requestMatchers("/error").permitAll()
                 .anyRequest().authenticated()
             )
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

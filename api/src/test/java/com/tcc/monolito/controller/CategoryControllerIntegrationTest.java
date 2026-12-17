@@ -39,6 +39,6 @@ class CategoryControllerIntegrationTest extends IntegrationTestBase {
         String dono = registerAndLogin();
         String outro = registerAndLogin();
         long id = createCategory(dono, "Viagem", "EXPENSE");
-        mvc.perform(auth(delete(API + "/categories/" + id), outro)).andExpect(status().isBadRequest());
+        mvc.perform(auth(delete(API + "/categories/" + id), outro)).andExpect(status().isNotFound());
     }
 }

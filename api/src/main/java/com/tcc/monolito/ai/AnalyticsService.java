@@ -63,6 +63,7 @@ public class AnalyticsService {
     private final CategoryService categoryService;
     private final PiiMasker piiMasker;
     private final ObjectMapper objectMapper;
+    private final AnalysisCache cache = new AnalysisCache(java.time.Clock.systemUTC(), java.time.Duration.ofHours(6), 500);
 
     public record AnalysisResponse(String mes, String origem, int tentativas, Instant geradoEm,
                                    AnalysisResult analise, FinancialContext contexto) {
@@ -70,14 +71,23 @@ public class AnalyticsService {
 
     public AnalysisResponse analyze(User user, YearMonth month) {
         FinancialContext ctx = contextService.build(user, month);
-        String userPrompt = "Contexto financeiro do mês:\n" + objectMapper.writeValueAsString(ctx);
+        String contextoJson = objectMapper.writeValueAsString(ctx);
+        String chaveCache = AnalysisCache.chave(user.getId(), month.toString(), contextoJson);
+        var emCache = cache.buscar(chaveCache);
+        if (emCache.isPresent()) {
+            return emCache.get();
+        }
+        String userPrompt = "Contexto financeiro do mês:\n" + contextoJson;
 
         for (int tentativa = 1; tentativa <= MAX_TENTATIVAS; tentativa++) {
             try {
                 AnalysisResult result = aiClient.structured(SYSTEM, userPrompt, AnalysisResult.class);
                 AnalysisResult validado = validate(result, ctx);
                 if (validado != null) {
-                    return new AnalysisResponse(month.toString(), "IA", tentativa, Instant.now(), validado, ctx);
+                    AnalysisResponse resposta = new AnalysisResponse(month.toString(), "IA", tentativa, Instant.now(), validado, ctx);
+                    // Só a resposta da LLM entra no cache; o plano B por regras é refeito para tentar a LLM de novo.
+                    cache.guardar(chaveCache, resposta);
+                    return resposta;
                 }
                 log.warn("Saída da LLM inválida na tentativa {}", tentativa);
             } catch (AiUnavailableException e) {

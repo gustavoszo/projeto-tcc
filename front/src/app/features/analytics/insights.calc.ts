@@ -51,15 +51,15 @@ function dayDiff(a: Date, b: Date): number {
 }
 
 const sum = (a: number[]) => a.reduce((s, x) => s + x, 0);
-const mean = (a: number[]) => (a.length ? sum(a) / a.length : 0);
+export const mean = (a: number[]) => (a.length ? sum(a) / a.length : 0);
 
-function std(a: number[]): number {
+export function std(a: number[]): number {
   if (a.length < 2) return 0;
   const m = mean(a);
   return Math.sqrt(sum(a.map((x) => (x - m) ** 2)) / (a.length - 1));
 }
 
-function quantileSorted(sorted: number[], q: number): number {
+export function quantileSorted(sorted: number[], q: number): number {
   if (!sorted.length) return NaN;
   const pos = (sorted.length - 1) * q;
   const lo = Math.floor(pos);
@@ -67,11 +67,11 @@ function quantileSorted(sorted: number[], q: number): number {
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
 }
 
-const median = (a: number[]) => quantileSorted([...a].sort((x, y) => x - y), 0.5);
+export const median = (a: number[]) => quantileSorted([...a].sort((x, y) => x - y), 0.5);
 const clamp = (x: number, lo = 0, hi = 100) => Math.min(hi, Math.max(lo, x));
 
 /** Gerador pseudoaleatório com semente (resultados estáveis entre renderizações). */
-function mulberry32(seed: number): () => number {
+export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -268,13 +268,17 @@ export function forecastBalance(p: {
       incomeDays.push(dayOf(t.date));
     }
   }
-  const expectedIncome = incomeByMonth.size ? median([...incomeByMonth.values()]) : 0;
+  const monthlyIncomes = [...incomeByMonth.values()];
+  const expectedIncome = monthlyIncomes.length ? median(monthlyIncomes) : 0;
   const incomeDay = incomeDays.length ? Math.round(median(incomeDays)) : 1;
+  // Quanto a renda não recorrente costuma variar de um mês para outro (0 se houver menos de 2 meses).
+  const incomeSd = monthlyIncomes.length >= 2 ? std(monthlyIncomes) : 0;
 
   // Fluxos de caixa conhecidos por data.
   const end = addDays(today, horizon);
   const flows = new Map<string, number>();
   const addFlow = (iso: string, v: number) => flows.set(iso, (flows.get(iso) ?? 0) + v);
+  const expectedIncomeDates = new Set<string>(); // datas em que entra a renda estimada (incerta)
 
   for (const t of p.transactions) {
     if (t.date > p.today && toDate(t.date) <= end) {
@@ -296,7 +300,10 @@ export function forecastBalance(p: {
       if (monthsWithIncome.has(k)) continue;
       const dim = daysInMonthKey(k);
       const d = new Date(Math.floor(k / 12), k % 12, Math.min(incomeDay, dim));
-      if (d > today && d <= end) addFlow(toIso(d), expectedIncome);
+      if (d > today && d <= end) {
+        addFlow(toIso(d), expectedIncome);
+        expectedIncomeDates.add(toIso(d));
+      }
     }
   }
 
@@ -308,11 +315,23 @@ export function forecastBalance(p: {
   let balance = p.balance;
   let firstNegativeMid: string | null = null;
   let firstNegativeLow: string | null = null;
+  let incomeEntries = 0; // quantas rendas estimadas já entraram até o dia i
   for (let i = 1; i <= horizon; i++) {
     const d = addDays(today, i);
     const iso = toIso(d);
     balance += (flows.get(iso) ?? 0) - dailyVariable;
-    const delta = 1.2816 * Math.sqrt(i / 7) * sigmaWeek;
+    if (expectedIncomeDates.has(iso)) incomeEntries++;
+    // Variância do saldo no dia i, somando três fontes de incerteza:
+    //  1) gasto semanal que oscila em torno do nível (cresce com o tempo);
+    //  2) erro ao estimar o próprio nível de gasto, que se acumula em linha reta com os dias
+    //     (variância do nível da suavização exponencial: σ²·α/(2−α));
+    //  3) variação da renda não recorrente a cada vez que ela entra na previsão.
+    const weeks = i / 7;
+    const variance =
+      sigmaWeek ** 2 * weeks +
+      (weeks * sigmaWeek) ** 2 * (alpha / (2 - alpha)) +
+      incomeEntries * incomeSd ** 2;
+    const delta = 1.2816 * Math.sqrt(variance);
     dates.push(iso);
     labels.push(`${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`);
     mid.push(Math.round(balance * 100) / 100);
@@ -749,6 +768,9 @@ export interface GoalForecastResult {
   goals: GoalForecast[];
 }
 
+/** Meses completos de histórico exigidos para sortear sobras; com menos, o resultado seria ruído. */
+export const MIN_MESES_SIMULACAO = 4;
+
 /** Meses (no mínimo 1) até o prazo; null se o prazo já passou. */
 function monthsToDeadline(deadline: string, today: string): number | null {
   const days = Math.round((toDate(deadline).getTime() - toDate(today).getTime()) / 86_400_000);
@@ -786,8 +808,11 @@ export function goalForecast(p: {
   if (!active.length) {
     return { ready: false, reason: 'Crie uma meta com valor alvo para ver a chance de atingi-la.', horizon, monthlySurplusMedian: 0, goals: [] };
   }
-  if (history.length < 2) {
-    return { ready: false, reason: 'Precisa de pelo menos 2 meses completos de lançamentos para estimar quanto sobra por mês.', horizon, monthlySurplusMedian: 0, goals: [] };
+  if (history.length < MIN_MESES_SIMULACAO) {
+    return {
+      ready: false,
+      reason: `Precisa de pelo menos ${MIN_MESES_SIMULACAO} meses completos de lançamentos para estimar quanto sobra por mês (você tem ${history.length}).`,
+      horizon, monthlySurplusMedian: 0, goals: [] };
   }
 
   const rand = mulberry32(42);

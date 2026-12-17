@@ -51,7 +51,7 @@ public class TransactionController {
     @Operation(summary = "Lista as transações do usuário autenticado (mais recentes primeiro)")
     @GetMapping
     public ResponseEntity<java.util.List<TransactionResponseDto>> findByUser(@AuthenticationPrincipal User user) {
-        // Gera antes as ocorrências recorrentes que já venceram (ex.: aluguel do mês).
+        // Gera as ocorrências recorrentes que já venceram (ex.: aluguel do mês).
         recurringService.materializeDue(user.getId());
         return ResponseEntity.ok(transactionService.findByUser(user));
     }

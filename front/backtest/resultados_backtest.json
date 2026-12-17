@@ -1,0 +1,222 @@
+{
+  "geradoPor": "front/backtest/backtest.ts",
+  "semente": 20261216,
+  "perfisSinteticos": 40,
+  "previsaoDeSaldo": {
+    "previsoesExecutadas": 160,
+    "previsoesSemDadosSuficientes": 0,
+    "datasDeCorte": [
+      "2026-06-15",
+      "2026-07-15",
+      "2026-08-15",
+      "2026-09-15"
+    ],
+    "porHorizonte": [
+      {
+        "horizonDays": 7,
+        "n": 160,
+        "coverage80": 0.75,
+        "maeModel": 268,
+        "maeFlatBalance": 574,
+        "maeLinearTrend": 1014,
+        "meanBias": -24,
+        "gainVsLinearTrendPct": 73.6
+      },
+      {
+        "horizonDays": 30,
+        "n": 160,
+        "coverage80": 0.738,
+        "maeModel": 719,
+        "maeFlatBalance": 2016,
+        "maeLinearTrend": 670,
+        "meanBias": -37,
+        "gainVsLinearTrendPct": -7.5
+      },
+      {
+        "horizonDays": 60,
+        "n": 160,
+        "coverage80": 0.731,
+        "maeModel": 1127,
+        "maeFlatBalance": 4047,
+        "maeLinearTrend": 1087,
+        "meanBias": -96,
+        "gainVsLinearTrendPct": -3.7
+      },
+      {
+        "horizonDays": 90,
+        "n": 160,
+        "coverage80": 0.731,
+        "maeModel": 1568,
+        "maeFlatBalance": 6146,
+        "maeLinearTrend": 1546,
+        "meanBias": -111,
+        "gainVsLinearTrendPct": -1.4
+      }
+    ],
+    "variantesDaFaixa": [
+      {
+        "faixa": "atual",
+        "porHorizonte": [
+          {
+            "horizonDays": 7,
+            "coverage80": 0.725,
+            "larguraMedia": 743,
+            "mae": 268
+          },
+          {
+            "horizonDays": 30,
+            "coverage80": 0.594,
+            "larguraMedia": 1539,
+            "mae": 719
+          },
+          {
+            "horizonDays": 60,
+            "coverage80": 0.537,
+            "larguraMedia": 2176,
+            "mae": 1127
+          },
+          {
+            "horizonDays": 90,
+            "coverage80": 0.487,
+            "larguraMedia": 2665,
+            "mae": 1568
+          }
+        ]
+      },
+      {
+        "faixa": "nivel",
+        "porHorizonte": [
+          {
+            "horizonDays": 7,
+            "coverage80": 0.75,
+            "larguraMedia": 784,
+            "mae": 268
+          },
+          {
+            "horizonDays": 30,
+            "coverage80": 0.738,
+            "larguraMedia": 1870,
+            "mae": 719
+          },
+          {
+            "horizonDays": 60,
+            "coverage80": 0.731,
+            "larguraMedia": 3041,
+            "mae": 1127
+          },
+          {
+            "horizonDays": 90,
+            "coverage80": 0.731,
+            "larguraMedia": 4154,
+            "mae": 1568
+          }
+        ]
+      },
+      {
+        "faixa": "renda",
+        "porHorizonte": [
+          {
+            "horizonDays": 7,
+            "coverage80": 0.75,
+            "larguraMedia": 784,
+            "mae": 268
+          },
+          {
+            "horizonDays": 30,
+            "coverage80": 0.738,
+            "larguraMedia": 1893,
+            "mae": 719
+          },
+          {
+            "horizonDays": 60,
+            "coverage80": 0.731,
+            "larguraMedia": 3070,
+            "mae": 1127
+          },
+          {
+            "horizonDays": 90,
+            "coverage80": 0.731,
+            "larguraMedia": 4185,
+            "mae": 1568
+          }
+        ]
+      },
+      {
+        "faixa": "empirica",
+        "porHorizonte": [
+          {
+            "horizonDays": 7,
+            "coverage80": 0.7,
+            "larguraMedia": 742,
+            "mae": 268
+          },
+          {
+            "horizonDays": 30,
+            "coverage80": 0.675,
+            "larguraMedia": 1841,
+            "mae": 719
+          },
+          {
+            "horizonDays": 60,
+            "coverage80": 0.544,
+            "larguraMedia": 2620,
+            "mae": 1127
+          },
+          {
+            "horizonDays": 90,
+            "coverage80": 0.412,
+            "larguraMedia": 3029,
+            "mae": 1568
+          }
+        ]
+      }
+    ],
+    "faixaEmpiricaUsada": "160 de 160",
+    "leitura": "coverage80 é a fração de vezes em que o saldo real ficou dentro da faixa prevista (o alvo nominal é 0,80); mae* é o erro absoluto médio em R$."
+  },
+  "gastosForaDoPadrao": {
+    "metodoRobusto": {
+      "tp": 88,
+      "fp": 42,
+      "fn": 63,
+      "precision": 0.677,
+      "recall": 0.583,
+      "f1": 0.626
+    },
+    "zScoreClassico": {
+      "tp": 58,
+      "fp": 12,
+      "fn": 93,
+      "precision": 0.829,
+      "recall": 0.384,
+      "f1": 0.525
+    },
+    "revocacaoPorMultiplicador": [
+      {
+        "multiplicador": 2,
+        "injetados": 38,
+        "robusto": 0.211,
+        "zScoreClassico": 0.053
+      },
+      {
+        "multiplicador": 3,
+        "injetados": 35,
+        "robusto": 0.486,
+        "zScoreClassico": 0.2
+      },
+      {
+        "multiplicador": 5,
+        "injetados": 40,
+        "robusto": 0.75,
+        "zScoreClassico": 0.575
+      },
+      {
+        "multiplicador": 8,
+        "injetados": 38,
+        "robusto": 0.868,
+        "zScoreClassico": 0.684
+      }
+    ],
+    "leitura": "Anomalias são gastos do dia a dia multiplicados por 2 a 8 nos últimos 45 dias; falso positivo é qualquer outro gasto marcado, inclusive compras grandes naturais do processo."
+  }
+}

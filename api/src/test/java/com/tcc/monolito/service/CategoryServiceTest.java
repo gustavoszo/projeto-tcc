@@ -33,6 +33,9 @@ class CategoryServiceTest {
     @Mock
     private TransactionRepository transactionRepository;
 
+    @Mock
+    private com.tcc.monolito.repository.BudgetRepository budgetRepository;
+
     @InjectMocks
     private CategoryService categoryService;
 
@@ -115,7 +118,7 @@ class CategoryServiceTest {
         when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
 
         assertThatThrownBy(() -> categoryService.delete(1L, currentUser))
-            .isInstanceOf(IllegalArgumentException.class);
+            .isInstanceOf(jakarta.persistence.EntityNotFoundException.class);
 
         verify(categoryRepository, never()).delete(any());
     }

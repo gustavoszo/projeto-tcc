@@ -16,7 +16,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Entity
-@Table(name = "transactions")
+@Table(name = "transactions", uniqueConstraints = @UniqueConstraint(
+    name = "uk_transactions_recurring_date", columnNames = {"recurring_id", "date"}))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -29,8 +30,7 @@ public class Transaction {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Cada usuário tem uma única conta (conceito removido) — a transação
-    // pertence diretamente ao User, sem indireção por Account.
+    // A transação pertence diretamente ao usuário.
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
@@ -71,6 +71,7 @@ public class Transaction {
     private Integer installmentTotal;
 
     // Preenchido quando a transação foi gerada por um pagamento recorrente.
+    // Com a data, forma uma chave única: a mesma ocorrência nunca é gerada duas vezes.
     @Column(name = "recurring_id")
     private Long recurringId;
 }

@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
+import { InsightsService } from '../../../../core/services/insights.service';
 import { FinanceStoreService } from '../../../../core/services/finance-store.service';
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import {
@@ -33,6 +34,7 @@ export class TransactionDialogComponent {
   private readonly ref = inject(MatDialogRef<TransactionDialogComponent>);
   private readonly dialog = inject(MatDialog);
   private readonly store = inject(FinanceStoreService);
+  private readonly insights = inject(InsightsService);
   readonly data = inject<TransactionDialogData>(MAT_DIALOG_DATA, { optional: true }) ?? {};
 
   readonly tx = this.data.transaction;
@@ -67,8 +69,40 @@ export class TransactionDialogComponent {
   private readonly foreverSig = signal(true);
   private readonly repeatSig = signal(12);
 
+  /** Categoria sugerida pela IA a partir da descrição; some se a pessoa escolher outra. */
+  readonly suggestedId = signal<number | null>(null);
+  readonly suggestedName = signal('');
+  readonly suggesting = signal(false);
+  private lastSuggestedText = '';
+
+  /** Ao sair do campo de descrição, sugere a categoria (só em lançamento novo e sem categoria escolhida). */
+  onDescriptionBlur(): void {
+    const text = this.form.controls.description.value.trim();
+    if (this.editing || text.length < 3 || this.form.controls.categoryId.value != null || text === this.lastSuggestedText) {
+      return;
+    }
+    this.lastSuggestedText = text;
+    this.suggesting.set(true);
+    this.insights.suggestCategory(text).subscribe({
+      next: (s) => {
+        this.suggesting.set(false);
+        const found = s.categoryId != null ? this.categories().find((c) => c.id === s.categoryId) : undefined;
+        // Só aplica se a pessoa ainda não escolheu nada e a categoria é do tipo (receita/despesa) escolhido.
+        if (found && this.form.controls.categoryId.value == null) {
+          this.form.controls.categoryId.setValue(found.id);
+          this.suggestedId.set(found.id);
+          this.suggestedName.set(found.name);
+        }
+      },
+      error: () => this.suggesting.set(false),
+    });
+  }
+
   constructor() {
     const f = this.form.controls;
+    f.categoryId.valueChanges.subscribe((id) => {
+      if (id !== this.suggestedId()) this.suggestedId.set(null);
+    });
     f.value.valueChanges.subscribe((v) => this.valueSig.set(v));
     f.date.valueChanges.subscribe((v) => this.dateSig.set(v));
     f.installments.valueChanges.subscribe((v) => this.installmentsSig.set(Number(v) || 0));
@@ -108,6 +142,7 @@ export class TransactionDialogComponent {
     if (this.kind() === k) return;
     this.kind.set(k);
     this.form.controls.categoryId.setValue(null);
+    this.lastSuggestedText = '';
     if (k === 'INCOME' && this.mode() === 'installments') this.mode.set('once');
   }
 

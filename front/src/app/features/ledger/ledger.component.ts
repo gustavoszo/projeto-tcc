@@ -8,6 +8,7 @@ import { RecurringTransaction } from '../../core/models/recurring.model';
 import { PAYMENT_METHOD_LABEL, Transaction, TransactionType } from '../../core/models/transaction.model';
 import { FinanceStoreService } from '../../core/services/finance-store.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { MonthPickerComponent } from '../../shared/components/month-picker/month-picker.component';
 import { CountUpDirective } from '../analytics/count-up.directive';
 import { BudgetPace, budgetPace } from '../analytics/insights.calc';
 import { Tone, brl, brl2, fmtDate, paceStatus } from '../analytics/insights.text';
@@ -21,7 +22,6 @@ import {
   dailyBars,
   groupByDay,
   monthLabel,
-  shiftMonth,
   sumOf,
 } from './ledger.logic';
 
@@ -30,7 +30,7 @@ type KindFilter = 'ALL' | TransactionType;
 @Component({
   selector: 'app-ledger',
   standalone: true,
-  imports: [DecimalPipe, NgTemplateOutlet, MatIconModule, MatMenuModule, CountUpDirective],
+  imports: [DecimalPipe, NgTemplateOutlet, MatIconModule, MatMenuModule, CountUpDirective, MonthPickerComponent],
   templateUrl: './ledger.component.html',
   styleUrl: './ledger.component.scss',
 })
@@ -45,26 +45,12 @@ export class LedgerComponent implements OnInit {
   readonly paymentLabel = PAYMENT_METHOD_LABEL;
   readonly soft = soft;
 
-  readonly month = signal(this.store.today.slice(0, 7));
+  readonly month = this.store.selectedMonth;
   readonly kind = signal<KindFilter>('ALL');
   readonly categoryId = signal<number | null>(null);
   readonly query = signal('');
 
-  // ---- Limites do seletor de mês: do lançamento mais antigo à última parcela ----
-  readonly bounds = computed(() => {
-    const now = this.store.today.slice(0, 7);
-    let min = now;
-    let max = now;
-    for (const t of this.store.transactions()) {
-      const ym = t.date.slice(0, 7);
-      if (ym < min) min = ym;
-      if (ym > max) max = ym;
-    }
-    return { min, max };
-  });
-  readonly canPrev = computed(() => this.month() > this.bounds().min);
-  readonly canNext = computed(() => this.month() < this.bounds().max);
-  readonly isCurrentMonth = computed(() => this.month() === this.store.today.slice(0, 7));
+  readonly isCurrentMonth = this.store.isCurrentMonth;
 
   // ---- Lançamentos do mês escolhido ----
   readonly monthTx = computed(() => this.store.transactions().filter((t) => t.date.startsWith(this.month())));
@@ -119,12 +105,12 @@ export class LedgerComponent implements OnInit {
   readonly isEmpty = computed(() => this.upcomingList().length === 0 && this.groups().length === 0);
   readonly hasFilter = computed(() => this.kind() !== 'ALL' || this.categoryId() != null || this.query().trim() !== '');
 
-  // ---- Orçamentos (só existem para o mês atual) ----
+  // ---- Orçamentos do mês escolhido (repetem sozinhos de um mês para o outro) ----
   readonly paces = computed<BudgetPace[]>(() =>
-    budgetPace({ budgets: this.store.budgets(), transactions: this.store.transactions(), today: this.store.today })
+    budgetPace({ budgets: this.store.budgets(), transactions: this.store.transactions(), today: this.store.refDate() })
   );
   readonly dayFraction = computed(() => {
-    const [y, m, d] = this.store.today.split('-').map(Number);
+    const [y, m, d] = this.store.refDate().split('-').map(Number);
     return d / new Date(y, m, 0).getDate();
   });
 
@@ -138,17 +124,6 @@ export class LedgerComponent implements OnInit {
 
   ngOnInit(): void {
     this.store.loadAll();
-  }
-
-  // ---------- Mês ----------
-  prevMonth(): void {
-    if (this.canPrev()) this.month.set(shiftMonth(this.month(), -1));
-  }
-  nextMonth(): void {
-    if (this.canNext()) this.month.set(shiftMonth(this.month(), 1));
-  }
-  goToday(): void {
-    this.month.set(this.store.today.slice(0, 7));
   }
 
   // ---------- Filtros ----------
@@ -266,7 +241,7 @@ export class LedgerComponent implements OnInit {
       .open(ConfirmDialogComponent, {
         data: {
           title: 'Excluir orçamento',
-          message: `Tem certeza que deseja excluir o orçamento de "${name}"?`,
+          message: `Excluir o orçamento de "${name}" deste mês em diante? Meses anteriores continuam como estão.`,
           confirmLabel: 'Excluir',
         },
       })

@@ -1,5 +1,7 @@
 package com.tcc.monolito.controller;
 
+import java.time.Duration;
+
 import com.tcc.monolito.config.ApiRoutes;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -12,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.tcc.monolito.config.RateLimiter;
 import com.tcc.monolito.config.TokenProvider;
 import com.tcc.monolito.dto.LoginRequestDto;
 import com.tcc.monolito.dto.UserRegisterRequestDto;
@@ -35,11 +38,14 @@ public class AuthController {
     private final TokenProvider tokenProvider; 
 
     private final UserService userService;
+    private final RateLimiter rateLimiter;
 
     @Operation(summary = "Autentica o usuário e retorna um JWT")
     @SecurityRequirements
     @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequestDto dto) {
+        rateLimiter.check("login:" + dto.getEmail().trim().toLowerCase(), 5, Duration.ofMinutes(1),
+            "Muitas tentativas de login. Aguarde um minuto e tente novamente.");
         try
         {
             Authentication authentication = authenticationManager.authenticate(

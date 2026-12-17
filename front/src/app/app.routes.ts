@@ -46,7 +46,7 @@ export const routes: Routes = [
           import('./features/analytics/analytics.component').then(
             (m) => m.AnalyticsComponent
           ),
-        title: 'Analytics',
+        title: 'Análises',
       },
       {
         path: 'assistant',

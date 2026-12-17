@@ -15,7 +15,7 @@ class RuleBasedAnalyzerTest {
                                         List<FinancialContext.CategoriaResumo> cats,
                                         List<FinancialContext.LancamentoResumo> lancs) {
         return new FinancialContext("2026-11", new BigDecimal(receitas), new BigDecimal(despesas),
-            new BigDecimal(receitas).subtract(new BigDecimal(despesas)), BigDecimal.ZERO, comp, cats, orc, lancs);
+            new BigDecimal(receitas).subtract(new BigDecimal(despesas)), BigDecimal.ZERO, BigDecimal.ZERO, comp, cats, orc, lancs);
     }
 
     @Test

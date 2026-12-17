@@ -30,7 +30,7 @@ export class BudgetDialogComponent {
   readonly brl2 = brl2;
   readonly saving = signal(false);
 
-  private readonly nowKey = this.store.today.slice(0, 7);
+  private readonly nowKey = this.store.selectedMonth();
   readonly monthName = monthLabel(this.nowKey);
 
   /** Só categorias de despesa que ainda não têm orçamento neste mês. */
@@ -54,7 +54,7 @@ export class BudgetDialogComponent {
   readonly history = computed(() => {
     const id = this.selected();
     if (id == null) return null;
-    const today = this.store.today;
+    const today = this.store.refDate();
     const expenses = this.store.transactions().filter((t) => t.type === 'EXPENSE' && t.categoryId === id && t.date <= today);
     const sumMonth = (ym: string) =>
       expenses.filter((t) => t.date.startsWith(ym)).reduce((s, t) => s + Number(t.value), 0);
@@ -90,8 +90,8 @@ export class BudgetDialogComponent {
       {
         categoryId: categoryId!,
         limitValue: Number(limitValue),
-        month: this.store.currentMonth,
-        year: this.store.currentYear,
+        month: this.store.selectedMonthNumber(),
+        year: this.store.selectedYear(),
       },
       () => this.ref.close(true)
     );

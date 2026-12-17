@@ -31,9 +31,6 @@ export class FinanceStoreService {
   readonly recurring = signal<RecurringTransaction[]>([]);
   readonly loading = signal(false);
 
-  readonly currentMonth = new Date().getMonth() + 1;
-  readonly currentYear = new Date().getFullYear();
-
   readonly categoryById = computed(() => {
     const map = new Map<number, Category>();
     for (const category of this.categories()) map.set(category.id, category);
@@ -42,6 +39,39 @@ export class FinanceStoreService {
 
   /** Data de hoje (yyyy-MM-dd, fuso local) — separa o que já aconteceu do que ainda vai vencer. */
   readonly today = new Date().toLocaleDateString('sv-SE');
+
+  /** Mês escolhido (yyyy-MM), compartilhado entre Lançamentos e Análises. */
+  readonly selectedMonth = signal(this.today.slice(0, 7));
+  readonly selectedMonthNumber = computed(() => Number(this.selectedMonth().slice(5, 7)));
+  readonly selectedYear = computed(() => Number(this.selectedMonth().slice(0, 4)));
+  readonly isCurrentMonth = computed(() => this.selectedMonth() === this.today.slice(0, 7));
+  readonly isPastMonth = computed(() => this.selectedMonth() < this.today.slice(0, 7));
+  readonly isFutureMonth = computed(() => this.selectedMonth() > this.today.slice(0, 7));
+
+  /**
+   * Data de referência dos cálculos do mês escolhido: hoje no mês atual, o último
+   * dia nos meses passados e o dia 1 nos futuros.
+   */
+  readonly refDate = computed(() => {
+    const ym = this.selectedMonth();
+    if (ym === this.today.slice(0, 7)) return this.today;
+    if (ym > this.today.slice(0, 7)) return `${ym}-01`;
+    const last = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate();
+    return `${ym}-${String(last).padStart(2, '0')}`;
+  });
+
+  /** Limites do seletor: do lançamento mais antigo à última parcela (sempre inclui o mês atual). */
+  readonly monthBounds = computed(() => {
+    const now = this.today.slice(0, 7);
+    let min = now;
+    let max = now;
+    for (const t of this.transactions()) {
+      const ym = t.date.slice(0, 7);
+      if (ym < min) min = ym;
+      if (ym > max) max = ym;
+    }
+    return { min, max };
+  });
 
   /** Lançamentos que já valem para o saldo (parcelas futuras ficam de fora). */
   readonly postedTransactions = computed(() =>
@@ -97,7 +127,7 @@ export class FinanceStoreService {
     forkJoin({
       categories: this.categoryService.findVisible(),
       transactions: this.transactionService.findAll(),
-      budgets: this.budgetService.findByPeriod(this.currentMonth, this.currentYear),
+      budgets: this.budgetService.findByPeriod(this.selectedMonthNumber(), this.selectedYear()),
       goals: this.goalService.findAll(),
       recurring: this.recurringService.findActive(),
     }).subscribe({
@@ -117,9 +147,16 @@ export class FinanceStoreService {
     this.transactionService.findAll().subscribe((transactions) => this.transactions.set(transactions));
   }
 
+  /** Troca o mês escolhido e recarrega os orçamentos desse mês. */
+  selectMonth(ym: string): void {
+    if (ym === this.selectedMonth()) return;
+    this.selectedMonth.set(ym);
+    this.refreshBudgets();
+  }
+
   refreshBudgets(): void {
     this.budgetService
-      .findByPeriod(this.currentMonth, this.currentYear)
+      .findByPeriod(this.selectedMonthNumber(), this.selectedYear())
       .subscribe((budgets) => this.budgets.set(budgets));
   }
 

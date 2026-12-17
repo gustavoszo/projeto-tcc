@@ -126,7 +126,12 @@ public class GoalService {
         LocalDate today = LocalDate.now();
         BigDecimal income = transactionRepository.sumValueByUserAndTypeUntil(userId, TransactionType.INCOME, today);
         BigDecimal expense = transactionRepository.sumValueByUserAndTypeUntil(userId, TransactionType.EXPENSE, today);
-        return income.subtract(expense).subtract(goalRepository.sumSavedByUserId(userId));
+        return income.subtract(expense).subtract(totalSaved(userId));
+    }
+
+    /** Total guardado em metas e investimentos do usuário. */
+    public BigDecimal totalSaved(Long userId) {
+        return goalRepository.sumSavedByUserId(userId);
     }
 
     private void record(Goal goal, GoalMovementType type, BigDecimal amount, LocalDateTime at) {
@@ -137,7 +142,7 @@ public class GoalService {
         Goal goal = goalRepository.findById(id)
             .orElseThrow(() -> new EntityNotFoundException("Meta não encontrada"));
         if (!goal.getUser().getId().equals(user.getId())) {
-            throw new IllegalArgumentException("A meta não pertence ao usuário.");
+            throw new EntityNotFoundException("Meta não encontrada");
         }
         return goal;
     }

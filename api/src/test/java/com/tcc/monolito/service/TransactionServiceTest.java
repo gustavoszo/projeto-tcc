@@ -93,8 +93,8 @@ class TransactionServiceTest {
         when(categoryService.findById(30L)).thenReturn(category);
 
         assertThatThrownBy(() -> transactionService.save(dto, currentUser))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("não pertence ao usuário");
+            .isInstanceOf(jakarta.persistence.EntityNotFoundException.class)
+            .hasMessageContaining("não encontrada");
     }
 
     @Test
@@ -144,7 +144,7 @@ class TransactionServiceTest {
         when(transactionRepository.findById(1L)).thenReturn(Optional.of(transaction));
 
         assertThatThrownBy(() -> transactionService.delete(1L, currentUser))
-            .isInstanceOf(IllegalArgumentException.class);
+            .isInstanceOf(jakarta.persistence.EntityNotFoundException.class);
     }
 
     @Test

@@ -104,8 +104,8 @@ class GoalServiceTest {
         goal.setUser(User.builder().id(2L).build());
 
         assertThatThrownBy(() -> goalService.deposit(5L, BigDecimal.TEN, user))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("não pertence");
+            .isInstanceOf(jakarta.persistence.EntityNotFoundException.class)
+            .hasMessageContaining("não encontrada");
     }
 
     @Test

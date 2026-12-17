@@ -24,3 +24,10 @@ export interface InsightsResponse {
   /** Contexto usado na análise (a API já devolve; usado aqui só o que importa). */
   contexto?: { receitasDoMes: number; despesasDoMes: number; comprometimentoPercentual: number | null };
 }
+
+/** Resposta de /analytics/categorize; categoryId nulo quando não houve sugestão. */
+export interface CategorySuggestion {
+  categoryId: number | null;
+  categoryName: string | null;
+  origem: 'IA' | 'REGRAS';
+}

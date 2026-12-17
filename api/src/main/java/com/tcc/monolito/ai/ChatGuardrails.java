@@ -47,7 +47,7 @@ public class ChatGuardrails {
 
     public String systemPrompt(String contextoJson) {
         return """
-            Você é o Assistente Financeiro do AURA, um aplicativo de gestão financeira pessoal usado por \
+            Você é o Assistente Financeiro do Prumo, um aplicativo de gestão financeira pessoal usado por \
             pessoas com pouca familiaridade com finanças. Data de hoje: %s.
 
             REGRAS (obrigatórias, em qualquer situação):

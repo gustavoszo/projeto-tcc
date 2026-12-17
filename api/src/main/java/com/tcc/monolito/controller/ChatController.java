@@ -12,7 +12,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Duration;
+
 import com.tcc.monolito.config.ApiRoutes;
+import com.tcc.monolito.config.RateLimiter;
 import com.tcc.monolito.dto.ChatConversationDto;
 import com.tcc.monolito.dto.ChatMessageDto;
 import com.tcc.monolito.dto.ChatRequestDto;
@@ -32,10 +35,13 @@ import lombok.RequiredArgsConstructor;
 public class ChatController {
 
     private final ChatService chatService;
+    private final RateLimiter rateLimiter;
 
     @Operation(summary = "Envia uma mensagem ao assistente. Sem conversationId, inicia uma nova conversa")
     @PostMapping
     public ChatResponseDto chat(@Valid @RequestBody ChatRequestDto request, @AuthenticationPrincipal User user) {
+        rateLimiter.check("chat:" + user.getId(), 20, Duration.ofMinutes(1),
+            "Você enviou muitas mensagens em pouco tempo. Aguarde um instante e tente de novo.");
         return chatService.sendMessage(user, request.conversationId(), request.message());
     }
 

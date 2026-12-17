@@ -5,18 +5,7 @@
       <p>Tudo que entrou e saiu, do mês que você escolher.</p>
     </div>
 
-    <div class="months" role="group" aria-label="Mês">
-      <button type="button" class="arrow" aria-label="Mês anterior" [disabled]="!canPrev()" (click)="prevMonth()">
-        <mat-icon>chevron_left</mat-icon>
-      </button>
-      <span class="month-name" aria-live="polite">{{ monthLabel(month()) }}</span>
-      <button type="button" class="arrow" aria-label="Próximo mês" [disabled]="!canNext()" (click)="nextMonth()">
-        <mat-icon>chevron_right</mat-icon>
-      </button>
-      @if (!isCurrentMonth()) {
-        <button type="button" class="btn today" (click)="goToday()">Hoje</button>
-      }
-    </div>
+    <app-month-picker />
   </header>
 
   <!-- Resumo em 4 números -->
@@ -145,9 +134,7 @@
             Novo
           </button>
         </div>
-        @if (!isCurrentMonth()) {
-          <p class="note">Orçamentos valem para o mês atual.</p>
-        }
+        <p class="note">Os orçamentos se repetem todo mês. Criar, mudar ou excluir vale do mês escolhido em diante.</p>
         @if (paces().length === 0) {
           <p class="note">Defina um limite por categoria e acompanhe se o mês vai fechar dentro dele.</p>
         }

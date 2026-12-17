@@ -185,7 +185,7 @@ public class TransactionService {
         Transaction transaction = transactionRepository.findById(id)
             .orElseThrow(() -> new EntityNotFoundException("Transação não encontrada"));
         if (!transaction.getUser().getId().equals(currentUser.getId())) {
-            throw new IllegalArgumentException("A transação não pertence ao usuário.");
+            throw new EntityNotFoundException("Transação não encontrada");
         }
         return transaction;
     }
@@ -193,7 +193,7 @@ public class TransactionService {
     private Category findOwnedOrDefaultCategory(Long categoryId, User currentUser) {
         Category category = categoryService.findById(categoryId);
         if (category.getUser() != null && !category.getUser().getId().equals(currentUser.getId())) {
-            throw new IllegalArgumentException("A categoria não pertence ao usuário da transação.");
+            throw new EntityNotFoundException("Categoria não encontrada");
         }
         return category;
     }

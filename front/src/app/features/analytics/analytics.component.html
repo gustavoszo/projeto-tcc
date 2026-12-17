@@ -2,10 +2,16 @@
   <header class="header">
     <div>
       <h1>Análises</h1>
-      <p>{{ updatedLabel }}</p>
+      <p>{{ updatedLabel() }}</p>
     </div>
-    <div class="month-label">{{ monthTitle }}</div>
+    <app-month-picker />
   </header>
+
+  @if (store.isFutureMonth()) {
+    <p class="notice" role="status">
+      Este mês ainda não começou, então não há o que analisar. Use as setas para voltar ao mês atual ou a um mês anterior.
+    </p>
+  } @else {
 
   <!-- Resumo em números -->
   <section class="summary">
@@ -41,12 +47,12 @@
 
     <button type="button" class="stat" (click)="goto('futuro')">
       <div class="stat-label">Saldo previsto em 30 dias</div>
-      @if (balance30(); as b) {
+      @if (store.isCurrentMonth() && balance30(); as b) {
         <div class="stat-value num" [class.neg]="b < 0" [appCountUp]="b" countFormat="brl">{{ brl(b) }}</div>
         <div class="stat-foot">Hoje: {{ brl(store.balance()) }}</div>
       } @else {
         <div class="stat-value num">—</div>
-        <div class="stat-foot">Sem histórico suficiente</div>
+        <div class="stat-foot">{{ store.isCurrentMonth() ? 'Sem histórico suficiente' : 'Vale só para o mês atual' }}</div>
       }
     </button>
 
@@ -233,17 +239,20 @@
   <!-- FUTURO -->
   @if (tab() === 'futuro') {
     <section class="panel">
+      @if (store.isPastMonth()) {
+        <p class="notice" role="status">A previsão vale para o mês atual. Volte para o mês de hoje para ver o saldo dos próximos meses e as chances das metas.</p>
+      } @else {
       <div class="grid">
         <article class="card span-12">
           <div class="card-head">
             <p class="card-q">Vou ficar no azul nos próximos 3 meses?</p>
-            <button type="button" class="info-btn" aria-label="Como é calculado" data-tip="Soma o que já é certo (parcelas e recorrências) com uma estimativa dos gastos do dia a dia. A faixa mostra onde o saldo deve ficar em 80% dos cenários.">i</button>
+            <button type="button" class="info-btn" aria-label="Como é calculado" data-tip="Soma o que já é certo (parcelas e recorrências) com uma estimativa dos gastos do dia a dia. A faixa é uma estimativa de onde o saldo deve ficar (cerca de 80% de confiança) e se alarga com o prazo, porque a incerteza se acumula.">i</button>
           </div>
           <div class="card-answer">{{ forecastView().text }}</div>
           @if (forecast().ready) {
             <div class="legend">
               <span><i style="background:#0071e3"></i>Saldo previsto</span>
-              <span><i style="background:rgba(0,113,227,0.2)"></i>Faixa provável (80%)</span>
+              <span><i style="background:rgba(0,113,227,0.2)"></i>Faixa estimada (~80%)</span>
             </div>
             <div class="chart tall"><app-chart type="line" [data]="forecastChartData()" [options]="forecastChartOptions()" /></div>
           }
@@ -290,6 +299,7 @@
           }
         </article>
       </div>
+      }
     </section>
   }
 
@@ -469,5 +479,6 @@
         </article>
       </div>
     </section>
+  }
   }
 </div>
